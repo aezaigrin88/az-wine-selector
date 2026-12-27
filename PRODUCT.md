@@ -12,7 +12,7 @@ delegated: Responsive static HTML/CSS/JS PWA (works seamlessly on desktop and mo
 
 ## Users
 
-Primary user: Artem Zaigrin (`@artem_zaigrin`, Vivino `user_id: 77968357`, `cellar_id: 6491870`), recording and exploring wines tasted at home, tastings (`burgundy.ru`), and restaurants from both desktop and mobile phone.
+Primary users: Artem Zaigrin (`@artem.zaigrin`, Vivino `user_id: 77968357`, `cellar_id: 6491870`) and Anna Zaigrina (Vivino `LV` profile, dual-profile import & sync), recording and exploring shared wines tasted at home, tastings (`burgundy.ru`), and restaurants from both desktop and mobile phone.
 
 ## Product Purpose
 
@@ -44,10 +44,11 @@ Used on mobile (iPhone PWA) during or right after a tasting (to scan a bottle la
 
 ## Brand Commitments
 
-- **Committed visual world (`Vintage Atlas` / Cartographer's Cellar Ledger)**:
-  - Parchment field `#F5F2E6` with warm card surface `#FDF5E6` and toolbar strip `#EFEAD8`.
-  - Ink `#2F2926`, secondary ink `#484E4F`, archival crimson `#8A0D2F` (Red wines), faded Prussian blue `#3B6E8F` (White wines), deep map-plate blue `#2C4F6B`, oxidised verdigris `#4A6B52`, burnt amber `#C85A17` (Sparkling wines), patina brass `#B8963E`.
-  - System & editorial typography: `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif` (`tabular-nums` for vintages, ABV, ratings, and coordinates) with `'Courier New', monospace` for catalog codes and coordinates.
+- **Committed visual world (`1941 Louis Larmat` / Cartographer's Cellar Ledger)**:
+  - Warm Larmat cream vellum `#FDEDD0` (`--color-paper`), light parchment `#FFF6E3`, warm strip `#F5DFB8`.
+  - Charcoal-sepia ink `#221E1A`, secondary ink `#544739`, Larmat crimson `#A82024` (Red wines & primary actions), Prussian slate `#293F4D`, verdigris `#4F682C`, Larmat parcel fills (`#F1B9AA` Grand Cru, `#F7D25A` 1er Cru, `#A9B551` Village, `#CFC681` Hautes-Côtes).
+  - Editorial typography: `'SB Sans Interface', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif` (`tabular-nums` for vintages, ABV, ratings, and coordinates).
+- **Offline-Ready PWA (`sw.js` + `manifest.webmanifest`)** and **Dual-Profile Vivino Importer** (screenshots OCR, batch links/list paste, CSV `full_wine_list.csv`, and GitHub Actions sync for both Artem and Anya).
 
 ## Evidence on Hand
 

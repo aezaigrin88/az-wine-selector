@@ -2,6 +2,15 @@ name: Sync Vivino Wine Atlas
 
 on:
   workflow_dispatch:
+    inputs:
+      anya_handle:
+        description: 'Ник или URL профиля Ани в Vivino (опционально)'
+        required: false
+        default: ''
+      shared_since:
+        description: 'Переносить вина Ани начиная с даты YYYY-MM-DD (пусто = все)'
+        required: false
+        default: ''
   schedule:
     - cron: '0 6 * * *'
 
@@ -25,12 +34,14 @@ jobs:
       - name: Install requests
         run: pip install requests
 
-      - name: Run bidirectional Vivino sync
+      - name: Run bidirectional Vivino sync (Artem & Anya)
         env:
           VIVINO_EMAIL: ${{ secrets.VIVINO_EMAIL }}
           VIVINO_PASSWORD: ${{ secrets.VIVINO_PASSWORD }}
           VIVINO_COOKIE: ${{ secrets.VIVINO_COOKIE }}
-        run: python sync_vivino.py --bidirectional
+          VIVINO_ANYA_HANDLE: ${{ inputs.anya_handle || secrets.VIVINO_ANYA_HANDLE }}
+          VIVINO_SHARED_SINCE: ${{ inputs.shared_since || secrets.VIVINO_SHARED_SINCE }}
+        run: python sync_vivino.py --bidirectional --strict
 
       - name: Commit updated wines_data.json if changed
         run: |

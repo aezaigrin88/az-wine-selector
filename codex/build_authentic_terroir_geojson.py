@@ -346,21 +346,37 @@ def classify_osm_vineyard_tier(tags, base_tier):
     return base_tier
 
 
-def apply_declarative_wine_match(f_props, wine_obj, cy, cx, assigned_wine_coords):
-    """Apply wine metadata declaratively from wines_data.json without per-bottle if/elif branches."""
-    wid = wine_obj["id"]
-    tier = wine_obj.get("parcel_tier") or f_props.get("tier") or "Village"
-    f_props["wine_id"] = wid
-    f_props["name"] = wine_obj.get("parcel_label") or f"{wine_obj.get('producer', '')} · {wine_obj.get('name', '')}".strip(" ·")
+def apply_declarative_wine_match(f_props, wine_objs, cy, cx, assigned_wine_coords):
+    """Apply wine metadata declaratively from wines_data.json without per-bottle if/elif branches.
+    Supports multiple bottles sharing the same cadastral lieu-dit or OSM vineyard way."""
+    wines = wine_objs if isinstance(wine_objs, list) else [wine_objs]
+    if not wines:
+        return
+    orig_name = f_props.get("cadastral_name") or f_props.get("name") or ""
+    if orig_name:
+        f_props["cadastral_name"] = orig_name
+    primary = wines[0]
+    wids = [int(w["id"]) for w in wines if w.get("id") is not None]
+    tier = primary.get("parcel_tier") or f_props.get("tier") or "Village"
+    f_props["wine_id"] = wids[0]
+    if len(wids) > 1:
+        f_props["wine_ids"] = wids
+    labels = []
+    for w in wines:
+        lbl = w.get("parcel_label") or f"{w.get('producer', '')} · {w.get('name', '')}".strip(" ·")
+        if lbl and lbl not in labels:
+            labels.append(lbl)
+    if labels:
+        f_props["name"] = " / ".join(labels)
     f_props["tier"] = tier
-    f_props["rank"] = tier
-    if wine_obj.get("elevation_m") is not None:
-        f_props["elev_m"] = wine_obj["elevation_m"]
-    if wine_obj.get("aspect_code"):
-        f_props["aspect_code"] = wine_obj["aspect_code"]
-    if wine_obj.get("aspect_deg") is not None:
-        f_props["aspect_deg"] = wine_obj["aspect_deg"]
-    assigned_wine_coords[wid] = (round(cy, 5), round(cx, 5))
+    if primary.get("elevation_m") is not None:
+        f_props["elev_m"] = primary["elevation_m"]
+    if primary.get("aspect_code"):
+        f_props["aspect_code"] = primary["aspect_code"]
+    if primary.get("aspect_deg") is not None:
+        f_props["aspect_deg"] = primary["aspect_deg"]
+    for w in wines:
+        assigned_wine_coords[w["id"]] = (round(cy, 5), round(cx, 5))
 
 
 def load_commune_geojson(ccode):
@@ -466,10 +482,11 @@ def build_all():
     for w in wdata.get("wines", []):
         ccode = str(w.get("commune_code") or "").strip()
         ld_name = str(w.get("cadastral_lieu_dit") or "").strip().upper()
+        ld_name = " ".join(ld_name.replace("’", " ").replace("'", " ").replace("-", " ").split())
         if ccode and ld_name:
-            wine_by_lieu[(ccode, ld_name)] = w
+            wine_by_lieu.setdefault((ccode, ld_name), []).append(w)
         if w.get("osm_way_id"):
-            wine_by_osm_way[int(w["osm_way_id"])] = w
+            wine_by_osm_way.setdefault(int(w["osm_way_id"]), []).append(w)
 
     features = []
     assigned_wine_coords = {}
@@ -563,13 +580,9 @@ def build_all():
                 "name": clean_name,
                 "commune": eff_commune,
                 "region": region_key,
-                "reg_key": region_key,
                 "tier": tier,
-                "rank": tier,
-                "tier_label": f"{tier} · Кадастр INAO ({eff_commune.split('(')[0].strip()})",
                 "elev_m": elev_m,
                 "aspect_code": aspect_code,
-                "source": f"DGFiP / Etalab Cadastre ({ccode})",
             }
             if is_non_burg_fr:
                 f_props["world_cru"] = True
@@ -590,14 +603,26 @@ def build_all():
     for f in old_data.get("cadastralClimats", {}).get("features", []):
         if f.get("properties", {}).get("region") == "penedes":
             f_props = f["properties"]
-            f_props["reg_key"] = "penedes"
+            f_props.pop("reg_key", None)
+            f_props.pop("tier_label", None)
+            f_props.pop("rank", None)
             f_props["world_cru"] = True
             f_props.pop("wine_id", None)
-            src_str = str(f_props.get("source") or "")
-            m_way = re.search(r"Way\s+(\d+)", src_str)
-            if m_way and int(m_way.group(1)) in wine_by_osm_way:
+            f_props.pop("wine_ids", None)
+            if f_props.get("cadastral_name"):
+                f_props["name"] = f_props["cadastral_name"]
+            way_id = f_props.get("osm_way_id")
+            if not way_id:
+                src_str = str(f_props.get("source") or "")
+                m_way = re.search(r"Way\s+(\d+)", src_str)
+                if m_way:
+                    way_id = int(m_way.group(1))
+            if way_id:
+                f_props["osm_way_id"] = int(way_id)
+            f_props.pop("source", None)
+            if way_id and int(way_id) in wine_by_osm_way:
                 cx, cy = poly_centroid(f["geometry"]["coordinates"][0])
-                apply_declarative_wine_match(f_props, wine_by_osm_way[int(m_way.group(1))], cy, cx, assigned_wine_coords)
+                apply_declarative_wine_match(f_props, wine_by_osm_way[int(way_id)], cy, cx, assigned_wine_coords)
             p_geom = Polygon(f["geometry"]["coordinates"][0])
             if p_geom.is_valid:
                 subregion_polys["penedes"].append(p_geom)
@@ -657,26 +682,16 @@ def build_all():
             parcel_tier = classify_osm_vineyard_tier(tags, base_tier)
             osm_name = tags.get("name") or f"{zone_title} · уч. #{wid_osm % 1000}"
 
-            tier_ru_map = {
-                "Grand Cru": "Grand Cru · ЗНМП / Высший терруар отдельного склона",
-                "Premier Cru": "1er Cru · Субрегиональное ЗГУ",
-                "Village": "Village · Базовое ЗГУ региона",
-            }
-
             f_props = {
                 "name": osm_name,
                 "commune": comm_label,
                 "region": reg_key,
-                "reg_key": reg_key,
                 "tier": parcel_tier,
-                "rank": parcel_tier,
-                "tier_label": tier_ru_map.get(parcel_tier, parcel_tier),
                 "elev_m": base_elev,
                 "aspect_code": base_asp,
                 "soil": soil_desc,
                 "world_cru": True,
-                "osm_real": True,
-                "source": f"OpenStreetMap Vineyard Way {wid_osm}",
+                "osm_way_id": wid_osm,
             }
 
             if wid_osm in wine_by_osm_way:
@@ -722,16 +737,12 @@ def build_all():
                 "name": osm_name,
                 "commune": comm_label,
                 "region": reg_key,
-                "reg_key": reg_key,
                 "tier": parcel_tier,
-                "rank": parcel_tier,
-                "tier_label": f"{parcel_tier} · {comm_label}",
                 "elev_m": base_elev,
                 "aspect_code": base_asp,
                 "soil": soil_desc,
                 "world_cru": True,
-                "osm_real": True,
-                "source": f"OpenStreetMap Vineyard Way {wid_osm}",
+                "osm_way_id": wid_osm,
             }
             if wid_osm in wine_by_osm_way:
                 apply_declarative_wine_match(f_props, wine_by_osm_way[wid_osm], cy, cx, assigned_wine_coords)
@@ -740,6 +751,42 @@ def build_all():
                 "properties": f_props,
                 "geometry": {"type": "Polygon", "coordinates": [clean_ring]}
             })
+
+    # 4B. Preserve existing authentic OSM vineyard polygons from old_data when local OSM cache files are absent
+    osm_fallback_regions = {"kuban_don", "crimea", "piedmont", "tuscany", "mosel", "rioja", "douro", "napa_sonoma"}
+    populated_osm_regions = {reg for reg in osm_fallback_regions if subregion_polys.get(reg)}
+    missing_osm_regions = osm_fallback_regions - populated_osm_regions
+    if missing_osm_regions:
+        for f in old_data.get("cadastralClimats", {}).get("features", []):
+            f_props = f.get("properties", {})
+            reg_key = f_props.get("region")
+            if reg_key not in missing_osm_regions:
+                continue
+            f_props.pop("reg_key", None)
+            f_props.pop("tier_label", None)
+            f_props.pop("rank", None)
+            f_props.pop("osm_real", None)
+            f_props["world_cru"] = True
+            f_props.pop("wine_id", None)
+            f_props.pop("wine_ids", None)
+            if f_props.get("cadastral_name"):
+                f_props["name"] = f_props["cadastral_name"]
+            way_id = f_props.get("osm_way_id")
+            if not way_id:
+                src_str = str(f_props.get("source") or "")
+                m_way = re.search(r"Way\s+(\d+)", src_str)
+                if m_way:
+                    way_id = int(m_way.group(1))
+            if way_id:
+                f_props["osm_way_id"] = int(way_id)
+            f_props.pop("source", None)
+            if way_id and int(way_id) in wine_by_osm_way:
+                cx, cy = poly_centroid(f["geometry"]["coordinates"][0])
+                apply_declarative_wine_match(f_props, wine_by_osm_way[int(way_id)], cy, cx, assigned_wine_coords)
+            p_geom = Polygon(f["geometry"]["coordinates"][0])
+            if p_geom.is_valid:
+                subregion_polys[reg_key].append(p_geom)
+            features.append(f)
 
     # Build authentic morphological slope ribbons for burgundySubregions & worldWineRegions
     def make_subregion_rings(key, buf_out=0.0055, buf_in=-0.0022, simp=0.00045):
@@ -855,34 +902,47 @@ def build_all():
         elif k == "champagne":
             reg["lat"], reg["lon"] = 48.9772, 4.0062
 
-    physical_relief = old_data.get("physicalRelief", [])
-    for pr in physical_relief:
-        pr["coords"] = []
+    slim_payload = {
+        "cadastralClimats": {"type": "FeatureCollection", "features": features},
+        "worldWineRegions": world_regions,
+        "worldCountries": old_data.get("worldCountries", []),
+        "worldLandmasses": old_data.get("worldLandmasses", []),
+        "iconicWineIndex": old_data.get("iconicWineIndex", []),
+    }
 
-    real_woodlands = old_data.get("woodlands", {}).get("features", [])
-    osm_roads = old_data.get("osmRoads", {}).get("features", [])
-    dem_contours = old_data.get("demContours", {}).get("features", [])
-
-    old_data["cadastralClimats"] = {"type": "FeatureCollection", "features": features}
-    old_data["burgundySubregions"] = burgundy_subregions
-    old_data["worldWineRegions"] = world_regions
-    old_data["countryRegions"] = world_regions
-    old_data["physicalRelief"] = physical_relief
-    old_data["woodlands"] = {"type": "FeatureCollection", "features": real_woodlands}
-    old_data["osmRoads"] = {"type": "FeatureCollection", "features": osm_roads}
-    old_data["demContours"] = {"type": "FeatureCollection", "features": dem_contours}
-
-    out_js = "window.TERROIR_ATLAS_GEOJSON = " + json.dumps(old_data, ensure_ascii=False, separators=(",", ":")) + ";\n"
+    out_js = "window.TERROIR_ATLAS_GEOJSON = " + json.dumps(slim_payload, ensure_ascii=False, separators=(",", ":")) + ";\n"
     with open("terroir_atlas_geojson.js", "w", encoding="utf-8") as f:
         f.write(out_js)
 
+    account_obj = wdata.setdefault("account", {})
+    account_obj.setdefault(
+        "partner_account",
+        {
+            "name": "Anna Zaigrina",
+            "handle": "",
+            "user_id": None,
+            "country_code": "LV",
+            "shared_since": "",
+        },
+    )
+
     for w in wdata.get("wines", []):
         wid = w["id"]
+        if not w.get("_uid"):
+            w["_uid"] = f"canonical_{wid}" if int(wid) <= 19 else f"vivino_{w.get('vintage_id') or w.get('wine_id') or wid}"
+        vurl = str(w.get("vivino_url") or "").strip()
+        if (not vurl or "/search/wines" in vurl) and (w.get("vintage_id") or w.get("wine_id")):
+            w["vivino_url"] = (
+                f"https://www.vivino.com/wines/{w['vintage_id']}"
+                if w.get("vintage_id")
+                else f"https://www.vivino.com/w/{w['wine_id']}"
+            )
         if wid in assigned_wine_coords:
             w["lat"], w["lon"] = assigned_wine_coords[wid]
 
     with open("wines_data.json", "w", encoding="utf-8") as f:
         json.dump(wdata, f, ensure_ascii=False, indent=2)
+        f.write("\n")
 
     by_tier = {}
     for f in features:
@@ -891,8 +951,147 @@ def build_all():
     print(f"Wrote terroir_atlas_geojson.js with {len(features)} authentic cadastral & OSM vineyard parcels.")
     print(f"Tier breakdown: {by_tier}")
     print(f"Matched collection wines: {len(assigned_wine_coords)} -> {assigned_wine_coords}")
+    verify_deliverable_invariants(".")
+
+
+def verify_deliverable_invariants(root_dir="."):
+    """Strict programmatic check across all AZ Wine Diary deliverables (Zero-Patch & Quality Gate)."""
+    import py_compile
+    import subprocess
+    import sys
+
+    root = os.path.abspath(root_dir)
+
+    # 1. wines_data.json schema & Single Source of Truth
+    wpath = os.path.join(root, "wines_data.json")
+    with open(wpath, "r", encoding="utf-8") as f:
+        wdata = json.load(f)
+    wines = wdata.get("wines", [])
+    assert len(wines) >= 18, f"Expected >=18 canonical wines, got {len(wines)}"
+    partner = wdata.get("account", {}).get("partner_account", {})
+    assert partner.get("name") == "Anna Zaigrina", f"Missing Anna Zaigrina partner_account: {partner}"
+    for w in wines:
+        wid = w.get("id")
+        assert w.get("_uid"), f"Wine id={wid} missing _uid"
+        tp = w.get("taste_profile") or {}
+        assert all(k in tp for k in ("body", "tannins", "acidity", "minerality", "sweetness")), (
+            f"Wine id={wid} incomplete taste_profile"
+        )
+        ao = w.get("anchor_offset")
+        if ao is not None:
+            assert isinstance(ao, list) and len(ao) == 2, f"Wine id={wid} invalid anchor_offset: {ao}"
+        vurl = str(w.get("vivino_url") or "")
+        assert "/search/wines" not in vurl, f"Wine id={wid} still has search vivino_url: {vurl}"
+
+    # 2. terroir_atlas_geojson.js size, keys, and cadastral preservation
+    gpath = os.path.join(root, "terroir_atlas_geojson.js")
+    gsize = os.path.getsize(gpath)
+    assert gsize < 7_800_000, f"terroir_atlas_geojson.js bloated ({gsize} bytes >= 7.8 MB)"
+    with open(gpath, "r", encoding="utf-8") as f:
+        gtxt = f.read()
+    gjson = json.loads(gtxt[gtxt.index("{"):gtxt.rindex("}") + 1])
+    forbidden_top_keys = {
+        "countryRegions", "offlineLandPolygons", "demContours", "burgundySubregions",
+        "osmRoads", "woodlands", "majorRivers", "communes", "physicalRelief",
+    }
+    leaked_keys = forbidden_top_keys & set(gjson.keys())
+    assert not leaked_keys, f"Dead top-level keys leaked into terroir_atlas_geojson.js: {leaked_keys}"
+    feats = gjson.get("cadastralClimats", {}).get("features", [])
+    assert len(feats) >= 9500, f"Expected >=9500 terroir features, got {len(feats)}"
+    matched_wids = set()
+    cadastral_names = set()
+    for feat in feats:
+        props = feat.get("properties", {})
+        if props.get("wine_id") is not None:
+            matched_wids.add(int(props["wine_id"]))
+        for mwid in props.get("wine_ids") or []:
+            matched_wids.add(int(mwid))
+        if props.get("cadastral_name"):
+            cadastral_names.add(props["cadastral_name"])
+    expected_wids = {int(w["id"]) for w in wines if w.get("commune_code") or w.get("osm_way_id")}
+    assert expected_wids.issubset(matched_wids), f"Unmatched collection wines: {expected_wids - matched_wids}"
+    for must_climat in ("En Chaumont", "La Chaumette", "La Combe D'Orveaux"):
+        assert must_climat in cadastral_names, f"Matched parcel lost cadastral_name '{must_climat}'"
+
+    # 3. index.html, sw.js, manifest.webmanifest invariants & JS syntax
+    ipath = os.path.join(root, "index.html")
+    with open(ipath, "r", encoding="utf-8") as f:
+        html = f.read()
+    forbidden_tokens = (
+        "preferredAnchorsByWineId",
+        "DEFAULT_WINE_TASTE_PROFILES",
+        "countOurWinesInCountry",
+        "renderElevationProfile",
+    )
+    for tok in forbidden_tokens:
+        assert tok not in html, f"Forbidden token '{tok}' found in index.html"
+    assert not re.search(r'(?:setItem|getItem)\(\s*["\']az_wine_custom_pin_plain_fallback["\']', html), (
+        "Plaintext PIN storage/read found in index.html"
+    )
+    assert not re.search(r'\.open\(\s*["\']GET["\']\s*,[^)]*,\s*false\s*\)', html), "Synchronous XHR found in index.html"
+    assert "z-index: 1500" in html, "Modal z-index must be 1500 (> Leaflet 1000)"
+    assert "finalUrl" in html, "resolveVivinoUrlToHit must inspect jinaJson.data.finalUrl"
+    assert 'serviceWorker.register("./sw.js")' in html, "Service Worker ./sw.js registration missing"
+
+    m_grid = re.search(
+        r'@media\s*\(max-width:\s*860px\)[\s\S]*?#tastingDiarySection\s+\.ledger-table\s+tbody\s+tr\s*\{([^}]+)\}',
+        html,
+    )
+    assert m_grid, "Mobile #tastingDiarySection grid rule missing"
+    grid_css = m_grid.group(1)
+    assert grid_css.index('"az az az"') < grid_css.index('"anya anya anya"') < grid_css.index('"avg avg avg"') < grid_css.index('"note note note"'), (
+        "Mobile diary grid must place Artem, Anya, and Average consecutively above Note"
+    )
+
+    sw_path = os.path.join(root, "sw.js")
+    assert os.path.exists(sw_path), "sw.js missing"
+    manifest_path = os.path.join(root, "manifest.webmanifest")
+    with open(manifest_path, "r", encoding="utf-8") as f:
+        manifest = json.load(f)
+    assert manifest.get("background_color") == "#FDEDD0", f"Manifest background_color mismatch: {manifest}"
+    assert manifest.get("theme_color") == "#A82024", f"Manifest theme_color mismatch: {manifest}"
+
+    # Compile all inline <script> blocks + sw.js with Node vm.Script
+    scripts = re.findall(r"<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)</script>", html, flags=re.IGNORECASE)
+    assert len(scripts) >= 1, "No inline <script> blocks extracted from index.html"
+    node_check = (
+        "const fs=require('fs'), vm=require('vm');"
+        "const payload=JSON.parse(fs.readFileSync(0,'utf8'));"
+        "payload.forEach((item)=>{new vm.Script(item.code,{filename:item.name});});"
+    )
+    with open(sw_path, "r", encoding="utf-8") as f:
+        sw_code = f.read()
+    js_items = [{"name": f"index.html#script{i+1}", "code": code} for i, code in enumerate(scripts)]
+    js_items.append({"name": "sw.js", "code": sw_code})
+    proc = subprocess.run(
+        ["node", "-e", node_check],
+        input=json.dumps(js_items),
+        text=True,
+         encoding="utf-8",
+        capture_output=True,
+    )
+    assert proc.returncode == 0, f"JS syntax check failed:\n{proc.stderr}"
+
+    # 4. sync_vivino.py compile & dual-profile CLI flags
+    spath = os.path.join(root, "sync_vivino.py")
+    py_compile.compile(spath, doraise=True)
+    with open(spath, "r", encoding="utf-8") as f:
+        stxt = f.read()
+    for flag in ("upsert_items_for_person", "--person", "--import-anya-csv", "--shared-since", "--strict"):
+        assert flag in stxt, f"sync_vivino.py missing '{flag}'"
+
+    print(
+        f"[INVARIANTS OK] {len(wines)} wines | {len(feats)} parcels ({gsize / 1e6:.2f} MB) | "
+        f"{len(js_items)} JS bundles syntax-clean | Zero-Patch & UI gates passed."
+    )
 
 
 if __name__ == "__main__":
-    build_all()
+    import sys
+
+    if "--check-only" in sys.argv:
+        verify_deliverable_invariants(".")
+    else:
+        build_all()
+
 

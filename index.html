@@ -1865,11 +1865,16 @@
     }
 
     /* High-Resolution Single-Image Lightbox Modal */
+    .map-stage-wrap {
+      position: relative;
+      isolation: isolate;
+      z-index: 1;
+    }
     .lightbox-backdrop {
       position: fixed;
       inset: 0;
       background: rgba(47, 41, 38, 0.82);
-      z-index: 950;
+      z-index: 1500;
       display: none;
       align-items: center;
       justify-content: center;
@@ -1927,7 +1932,7 @@
       color: var(--color-paper-light);
       font-size: 0.80rem;
       font-weight: 600;
-      z-index: 900;
+      z-index: 1700;
       opacity: 0;
       transform: translateY(10px);
       pointer-events: none;
@@ -2734,7 +2739,9 @@
         grid-template-areas:
           "date date del"
           "thumb wine wine"
-          "ratings ratings ratings"
+          "az az az"
+          "anya anya anya"
+          "avg avg avg"
           "note note note"
           "bought bought bought";
         gap: 8px 10px;
@@ -2791,13 +2798,13 @@
         color: #221E1A;
       }
       #tastingDiarySection .diary-td-az {
-        grid-column: 1 / -1;
+        grid-area: az;
       }
       #tastingDiarySection .diary-td-anya {
-        grid-column: 1 / -1;
+        grid-area: anya;
       }
       #tastingDiarySection .diary-td-avg {
-        grid-column: 1 / -1;
+        grid-area: avg;
       }
       #tastingDiarySection .diary-td-note {
         grid-area: note;
@@ -3524,10 +3531,10 @@
       <div class="qcard-header qcard-header-prussian" style="flex-wrap:wrap;gap:8px;">
         <span>Статистика оценок по регионам и стилям</span>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="pill-btn active-amber" id="tasteModeAllBtn" style="font-size:0.75rem;padding:3px 9px;">
+          <button type="button" class="pill-btn" id="tasteModeAllBtn" style="font-size:0.75rem;padding:3px 9px;">
             Все вина (с учётом Vivino)
           </button>
-          <button type="button" class="pill-btn" id="tasteModeStrictBtn" style="font-size:0.75rem;padding:3px 9px;">
+          <button type="button" class="pill-btn active-amber" id="tasteModeStrictBtn" style="font-size:0.75rem;padding:3px 9px;">
             Только наши оценки
           </button>
         </div>
@@ -3667,14 +3674,49 @@
         </div>
 
         <div class="cloud-sync-sec">
-          <div class="cloud-sync-sec-title">2. Импорт новых сканов из аккаунта Vivino</div>
+          <div class="cloud-sync-sec-title">2. Перенос и синхронизация вин из Vivino Ани и Артёма</div>
           <div class="cloud-sync-hint">
-            Ежедневная синхронизация на GitHub подтягивает новые вина из профиля <code>@artem_zaigrin</code> (если в Settings -> Secrets репозитория заданы <code>VIVINO_EMAIL</code> и <code>VIVINO_PASSWORD</code> или <code>VIVINO_COOKIE</code>). Также можно в любой момент загрузить CSV-выгрузку из настроек приложения Vivino (<code>full_wine_list.csv</code>).
+            Переносит совместные вина и оценки из профиля <b>Anna Zaigrina</b> (в поле <code>rating_anya</code> с пересчётом средней оценки пары) или <b>@artem.zaigrin</b> (в <code>rating_az</code>): по скриншотам ленты <i>Ratings</i> с телефона, по списку ссылок/названий, из CSV-выгрузки (<code>full_wine_list.csv</code>) или через GitHub Action.
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn" id="triggerVivinoWorkflowBtn">Запустить синхронизацию Vivino на GitHub</button>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin-top:4px;">
+            <div style="display:flex;flex-direction:column;gap:3px;">
+              <label for="vivinoImportPersonSelect" style="font-size:0.76rem;font-weight:700;color:var(--color-ink-secondary);">Чей Vivino переносим</label>
+              <select id="vivinoImportPersonSelect" class="form-input" style="padding:6px 8px;">
+                <option value="anya" selected>Аня (Anna Zaigrina)</option>
+                <option value="az">Артём (@artem.zaigrin)</option>
+              </select>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:3px;">
+              <label for="vivinoSharedSinceInput" style="font-size:0.76rem;font-weight:700;color:var(--color-ink-secondary);">Совместные с даты (опц.)</label>
+              <input id="vivinoSharedSinceInput" type="date" class="form-input num" style="padding:5px 8px;" />
+            </div>
+            <div style="display:flex;flex-direction:column;gap:3px;">
+              <label for="vivinoAnyaHandleInput" style="font-size:0.76rem;font-weight:700;color:var(--color-ink-secondary);">Ник / URL Ани в Vivino</label>
+              <input id="vivinoAnyaHandleInput" type="text" class="form-input" style="padding:5px 8px;" placeholder="anna.zaigrina или ссылка" />
+            </div>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:0.79rem;color:var(--color-ink);cursor:pointer;margin-top:2px;">
+            <input type="checkbox" id="vivinoSharedOnlyCheck" />
+            <span>Для новых бутылок переносить только совпадающие с датами дегустаций дневника (общие бутылки обновляются всегда)</span>
+          </label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+            <label for="importVivinoScreenshotsInput" class="btn btn-primary" style="cursor:pointer;" title="Выберите 1–6 скриншотов раздела Ratings (22 ratings) из мобильного приложения Vivino">
+              Скриншоты оценок Vivino
+            </label>
+            <input id="importVivinoScreenshotsInput" type="file" accept="image/*" multiple style="display:none;" />
             <label for="importVivinoCsvInput" class="btn" style="cursor:pointer;">Импорт CSV из Vivino</label>
             <input id="importVivinoCsvInput" type="file" accept=".csv,text/csv" style="display:none;" />
+            <button type="button" class="btn" id="triggerVivinoWorkflowBtn">Синхронизация на GitHub</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:5px;margin-top:4px;">
+            <label for="vivinoBatchPasteInput" style="font-size:0.76rem;font-weight:700;color:var(--color-ink-secondary);">
+              Или вставьте ссылки Vivino / строки списка вин с оценкой (по одной на строку):
+            </label>
+            <textarea id="vivinoBatchPasteInput" class="form-input" rows="3" placeholder="https://www.vivino.com/wines/159682524 4.6&#10;Pio Cesare Barbaresco 2021 — 4.5&#10;Tasca d'Almerita Chardonnay Vigna San Francesco 2023 4.7"></textarea>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn" id="runVivinoBatchPasteBtn">Перенести список в дневник</button>
+              <span id="vivinoImportStatusLog" style="font-size:0.76rem;color:var(--color-ink-secondary);"></span>
+            </div>
           </div>
         </div>
 
@@ -3726,7 +3768,7 @@
   <div class="status-toast" id="statusToast" role="status" aria-live="polite"></div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="terroir_atlas_geojson.js?v=20261105b"></script>
+  <script src="terroir_atlas_geojson.js?v=20261227a"></script>
   <script src="vendor/jsQR.min.js"></script>
   <script src="vendor/zxing.min.js"></script>
   <script src="vendor/tesseract.min.js"></script>
@@ -3734,20 +3776,6 @@
     const CANONICAL_BACKUP_KEY = "az_canonical_wines_backup_v1";
 
     function loadCanonicalWinesCatalog() {
-      try {
-        const xhr = new XMLHttpRequest();
-        xhr.open("GET", "wines_data.json?v=20261111a", false);
-        xhr.send(null);
-        if ((xhr.status >= 200 && xhr.status < 300) || (xhr.status === 0 && xhr.responseText)) {
-          const parsed = JSON.parse(xhr.responseText);
-          if (parsed && Array.isArray(parsed.wines) && parsed.wines.length > 0) {
-            try { localStorage.setItem(CANONICAL_BACKUP_KEY, JSON.stringify(parsed)); } catch (_) {}
-            return parsed;
-          }
-        }
-      } catch (err) {
-        console.warn("Could not synchronously fetch wines_data.json:", err);
-      }
       try {
         const cachedRaw = localStorage.getItem(CANONICAL_BACKUP_KEY);
         if (cachedRaw) {
@@ -3758,7 +3786,13 @@
         }
       } catch (_) {}
       return {
-        account: { user_id: 77968357, cellar_id: 6491870, name: "Artem Zaigrin", handle: "@artem_zaigrin" },
+        account: {
+          user_id: 77968357,
+          cellar_id: 6491870,
+          name: "Artem Zaigrin",
+          handle: "@artem_zaigrin",
+          partner_account: { name: "Anna Zaigrina", handle: "", user_id: null, country_code: "LV", shared_since: "" }
+        },
         wines: []
       };
     }
@@ -3935,12 +3969,17 @@
     let currentRegionPreset = "world";
 
     async function ensureCanonicalWinesLoadedAsync() {
-      if (INITIAL_DATA && Array.isArray(INITIAL_DATA.wines) && INITIAL_DATA.wines.length > 0) return;
       try {
         const resp = await fetch("wines_data.json?t=" + Date.now(), { cache: "no-store" });
         if (!resp.ok) return;
         const parsed = await resp.json();
         if (!parsed || !Array.isArray(parsed.wines) || parsed.wines.length === 0) return;
+        const wasEmptyBoot = !INITIAL_DATA || !Array.isArray(INITIAL_DATA.wines) || INITIAL_DATA.wines.length === 0;
+        const remoteTs = Number(parsed.account?.updated_at_ms || 0);
+        const curTs = Number(INITIAL_DATA?.account?.updated_at_ms || 0);
+        if (!wasEmptyBoot && remoteTs <= curTs && (atlasData.wines || []).length >= parsed.wines.length) {
+          return;
+        }
         INITIAL_DATA = parsed;
         try { localStorage.setItem(CANONICAL_BACKUP_KEY, JSON.stringify(parsed)); } catch (_) {}
         atlasData = loadAtlasState();
@@ -3953,7 +3992,17 @@
         if (typeof updateHeaderSummary === "function") updateHeaderSummary();
         if (typeof buildDynamicRegionPills === "function") buildDynamicRegionPills();
         if (typeof selectWine === "function") selectWine(selectedWineId, false);
+        if (wasEmptyBoot && typeof map !== "undefined" && map) {
+          const bw = atlasData.wines.find(w => w.id === selectedWineId) || atlasData.wines[0];
+          if (bw && bw.lat && bw.lon) map.setView([bw.lat, bw.lon], 11);
+        }
       } catch (_) {}
+    }
+
+    if ("serviceWorker" in navigator && /^https?:$/i.test(window.location.protocol)) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
     }
 
     function saveAtlasState(options = {}) {
@@ -5171,26 +5220,6 @@
       });
     }
 
-    function countOurWinesInCountry(countryObj) {
-      if (!countryObj) return 0;
-      const cNameLow = (countryObj.name || "").toLowerCase();
-      const k = countryObj.key;
-      return atlasData.wines.filter(w => {
-        const wc = (w.country || "").toLowerCase();
-        const wm = (w.macro_region || "").toLowerCase();
-        if (k === "france" || k === "fr") return wc.includes("франц") || wm.includes("бургунд") || wm.includes("шампан") || wm.includes("бордо");
-        if (k === "germany" || k === "de") return wc.includes("герман") || wm.includes("баден") || wm.includes("мозел") || wm.includes("рейн") || wm.includes("пфальц");
-        if (k === "italy" || k === "it") return wc.includes("итал") || wm.includes("пьемонт") || wm.includes("тоскан") || wm.includes("венето") || wm.includes("этна");
-        if (k === "spain" || k === "es") return wc.includes("испан") || wm.includes("катал") || wm.includes("пенедес") || wm.includes("риох") || wm.includes("приорат");
-        if (k === "portugal" || k === "pt") return wc.includes("португ") || wm.includes("дору") || wm.includes("дау");
-        if (k === "russia" || k === "ru") return wc.includes("росси") || wc.includes("крым") || wm.includes("крым") || wm.includes("севастоп") || wm.includes("кубан");
-        if (k === "usa" || k === "us") return wc.includes("сша") || wm.includes("напа") || wm.includes("сонома") || wm.includes("орегон");
-        if (k === "chile" || k === "cl") return wc.includes("чили") || wc.includes("аргент") || wm.includes("майпо") || wm.includes("мендос");
-        if (k === "oceania" || k === "au_nz") return wc.includes("австрал") || wc.includes("зеланд") || wm.includes("баросс") || wm.includes("марлборо");
-        return wc.includes(cNameLow);
-      }).length;
-    }
-
     function buildDynamicRegionPills() {
       const container = document.getElementById("regionPillsContainer");
       const subContainer = document.getElementById("subRegionPillsContainer");
@@ -5387,8 +5416,9 @@
           style: f => {
             const p = f.properties || {};
             const rc = getRankColor(p.tier || p.rank, p);
-            const isOurWineParcel = Boolean(p.wine_id) && activeWineIds.has(Number(p.wine_id));
-            const isSelectedParcel = isOurWineParcel && (Number(p.wine_id) === Number(selectedWineId));
+            const parcelIds = Array.isArray(p.wine_ids) ? p.wine_ids.map(Number) : (p.wine_id ? [Number(p.wine_id)] : []);
+            const isOurWineParcel = parcelIds.some(id => activeWineIds.has(id));
+            const isSelectedParcel = isOurWineParcel && parcelIds.includes(Number(selectedWineId));
             if (isSelectedParcel) {
               return { color: "#A82024", weight: 3.2, fillColor: rc.fill, fillOpacity: 0.88 };
             }
@@ -5410,8 +5440,11 @@
             }
             layer.on("click", e => {
               L.DomEvent.stopPropagation(e);
-              if (p.wine_id) {
-                selectWine(Number(p.wine_id), false);
+              const parcelIds = Array.isArray(p.wine_ids) ? p.wine_ids.map(Number) : (p.wine_id ? [Number(p.wine_id)] : []);
+              if (parcelIds.length > 0) {
+                const curIdx = parcelIds.indexOf(Number(selectedWineId));
+                const nextWid = curIdx >= 0 ? parcelIds[(curIdx + 1) % parcelIds.length] : parcelIds[0];
+                selectWine(nextWid, false);
               } else {
                 const center = layer.getBounds ? layer.getBounds().getCenter() : e.latlng;
                 selectCruParcelOnMap(p, center.lat, center.lng);
@@ -5430,25 +5463,6 @@
       // Render rectangular bottle callout cards + directional pointer arrow directly to each wine's parcel spot
       const cardW = 236;
       const cardH = 58;
-      const preferredAnchorsByWineId = {
-        1:  [-26, 62],
-        3:  [-26, -8],
-        2:  [-26, 62],
-        14: [-26, -10],
-        9:  [-26, -10],
-        4:  [-26, 64],
-        8:  [262, 58],
-        7:  [-26, 56],
-        6:  [-26, 64],
-        16: [262, 28],
-        17: [-28, 30],
-        5:  [-26, -8],
-        11: [-26, 58],
-        10: [-26, -8],
-        12: [-26, 44],
-        13: [-26, 44],
-        15: [-26, -8]
-      };
 
       const candidateOffsets = [
         [-28, 29],
@@ -5504,7 +5518,7 @@
         if (wPx.x < 10 || wPx.y < 10 || wPx.x > mapSize.x - 10 || wPx.y > mapSize.y - 18) {
           if (!isSel) return;
         }
-        const pref = preferredAnchorsByWineId[w.id] || [-28, 29];
+        const pref = (Array.isArray(w.anchor_offset) && w.anchor_offset.length === 2) ? w.anchor_offset : [-28, 29];
         const orderedCandidates = [pref, ...candidateOffsets.filter(c => c[0] !== pref[0] || c[1] !== pref[1])];
 
         let chosenAnchor = null;
@@ -5544,7 +5558,10 @@
         }
 
         if (z >= 11 && geoData.cadastralClimats && Array.isArray(geoData.cadastralClimats.features)) {
-          const hasPoly = geoData.cadastralClimats.features.some(f => Number(f.properties && f.properties.wine_id) === Number(w.id));
+          const hasPoly = geoData.cadastralClimats.features.some(f => {
+            const fp = f.properties || {};
+            return Number(fp.wine_id) === Number(w.id) || (Array.isArray(fp.wine_ids) && fp.wine_ids.map(Number).includes(Number(w.id)));
+          });
           if (!hasPoly) {
             const dLat = 0.0011;
             const dLon = 0.0016;
@@ -5667,84 +5684,8 @@
     });
 
     // =========================================================================
-    // GEOLOGICAL SLOPE CROSS-SECTION & OFFICIAL BOTTLE STRIP (SYNCHRONIZED)
+    // OFFICIAL BOTTLE STRIP ON CURRENT MAP VIEW (SYNCHRONIZED)
     // =========================================================================
-    function renderElevationProfile() {
-      const svg = document.getElementById("elevationProfileSvg");
-      if (!svg) return;
-
-      const profileWines = getVisibleWinesInBounds();
-      document.getElementById("elevProfileTitle").textContent =
-        `Геологический поперечный разрез склона и высот парцелей (${profileWines.length} вин на текущем виде карты · Запад → Восток)`;
-
-      const W = 880, H = 166;
-      const padL = 48, padR = 24, padT = 32, padB = 36;
-      const plotW = W - padL - padR;
-      const plotH = H - padT - padB;
-      const elevMin = 110, elevMax = 430;
-
-      const xOfPct = pct => padL + (Math.max(6, Math.min(94, pct)) / 100) * plotW;
-      const yOf = elev => padT + (1 - (Math.max(elevMin, Math.min(elevMax, elev)) - elevMin) / (elevMax - elevMin)) * plotH;
-      const yMin = yOf(elevMin);
-
-      const out = [];
-      const curvePts = [];
-      for (let p = 6; p <= 94; p += 2) {
-        const ec = 185 + 215 / (1 + Math.exp((p - 44) / 14));
-        curvePts.push(`${xOfPct(p).toFixed(1)},${yOf(ec).toFixed(1)}`);
-      }
-      const polyPts = [...curvePts, `${(W - padR).toFixed(1)},${yMin.toFixed(1)}`, `${padL},${yMin.toFixed(1)}`].join(" ");
-      out.push(`<polygon points="${polyPts}" fill="rgba(196, 182, 154, 0.36)" />`);
-      out.push(`<polyline points="${curvePts.join(" ")}" fill="none" stroke="#9C410C" stroke-width="2.2" />`);
-
-      [160, 240, 320, 400].forEach(elev => {
-        const y = yOf(elev);
-        out.push(`<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#2F2926" stroke-opacity="0.14" stroke-dasharray="3 3" />`);
-        out.push(`<text x="${padL - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="12" font-weight="600" fill="#484E4F">${elev} м</text>`);
-      });
-
-      // Zone header labels placed cleanly at y=14 above the terrain curve (padT=32)
-      out.push(`<text x="${padL}" y="14" font-size="11.5" font-style="italic" fill="#4A6B52">Запад · Плато От-Кот и Лес (320–410 м)</text>`);
-      out.push(`<text x="${(padL + plotW * 0.48).toFixed(1)}" y="14" text-anchor="middle" font-size="11.5" font-style="italic" fill="#8A0D2F">Средний склон Кот-д’Ор и Крю (245–320 м)</text>`);
-      out.push(`<text x="${W - padR}" y="14" text-anchor="end" font-size="11.5" font-style="italic" fill="#2C4F6B">Восток · Подножие и мел Авиза (140–240 м)</text>`);
-
-      const sortedProfile = profileWines.slice().sort((a, b) => (a.slope_pos_pct || 50) - (b.slope_pos_pct || 50));
-      let prevX = -999;
-      sortedProfile.forEach((w, idx) => {
-        let x = xOfPct(w.slope_pos_pct || 50);
-        if (x - prevX < 34) {
-          x = Math.min(W - padR - 14, prevX + 34);
-        }
-        prevX = x;
-        const elev = w.elevation_m || 280;
-        const y = yOf(elev);
-        const isSel = w.id === selectedWineId;
-        const fam = getStyleFamily(w.style);
-        const col = fam === "red" ? "#8A0D2F" : (fam === "rose" || w.style === "sparkling_rose" ? "#D96B84" : (fam === "white" ? "#2C4F6B" : "#C85A17"));
-        const row = idx % 2;
-        const labelY = row === 0 ? (H - 18) : (H - 4);
-        const elevY = (idx % 2 === 0) ? (y - 8) : (y + 16);
-
-        out.push(`
-          <g class="elev-node" data-elev-wine-id="${w.id}" style="cursor:pointer;">
-            <line x1="${x.toFixed(1)}" y1="${yMin.toFixed(1)}" x2="${x.toFixed(1)}" y2="${(labelY - 9).toFixed(1)}" stroke="#2F2926" stroke-opacity="0.18" stroke-width="0.9" />
-            ${isSel ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10.5" fill="${col}" opacity="0.26" stroke="#B8963E" stroke-width="2" />` : ""}
-            <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${isSel ? 6.2 : 4.8}" fill="${col}" stroke="#FDF5E6" stroke-width="1.5" />
-            <text x="${x.toFixed(1)}" y="${elevY.toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="${isSel ? '#8A0D2F' : '#2F2926'}" stroke="#FDF5E6" stroke-width="2.4" paint-order="stroke">${elev}м</text>
-            <text x="${x.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" font-size="12" font-weight="${isSel ? '700' : '600'}" fill="${isSel ? '#8A0D2F' : '#2F2926'}">#${w.geo_order || w.id}</text>
-          </g>
-        `);
-      });
-
-      svg.innerHTML = out.join("");
-      svg.querySelectorAll(".elev-node").forEach(node => {
-        node.addEventListener("click", () => {
-          const wid = Number(node.getAttribute("data-elev-wine-id"));
-          selectWine(wid, true);
-        });
-      });
-    }
-
     function renderLabelSpecimenStrip() {
       const gridEl = document.getElementById("labelSpecimenGrid");
       const titleEl = document.getElementById("labelSpecimenHeaderTitle");
@@ -5765,7 +5706,7 @@
             </div>
             <img class="specimen-thumb-img" src="${officialSrc}" alt="${w.producer} ${w.name}" loading="lazy" />
             <div class="specimen-cell-producer">${shortProd}</div>
-            <div class="specimen-cell-climat">${w.commune.split("(")[0].trim()} · ${w.vintage}</div>
+            <div class="specimen-cell-climat">${String(w.commune || w.macro_region || "").split("(")[0].trim()} · ${w.vintage}</div>
           </button>
         `;
       }).join("");
@@ -5781,35 +5722,8 @@
     // =========================================================================
     // WINE PASSPORT DOSSIER & CATALOG LEDGER (SINGLE OFFICIAL IMAGE PER WINE)
     // =========================================================================
-
-    const DEFAULT_WINE_TASTE_PROFILES = {
-      17: { body: 3.2, tannins: 2.9, acidity: 4.2, minerality: 4.1, sweetness: 1.2 },
-      1:  { body: 4.2, tannins: 4.1, acidity: 3.7, minerality: 4.3, sweetness: 1.3 },
-      16: { body: 3.0, tannins: 2.8, acidity: 4.3, minerality: 3.9, sweetness: 1.1 },
-      2:  { body: 3.3, tannins: 4.4, acidity: 4.7, minerality: 4.9, sweetness: 1.3 },
-      3:  { body: 3.6, tannins: 3.7, acidity: 4.1, minerality: 4.2, sweetness: 1.2 },
-      4:  { body: 3.2, tannins: 4.1, acidity: 4.4, minerality: 4.3, sweetness: 1.3 },
-      5:  { body: 3.9, tannins: 4.3, acidity: 4.5, minerality: 4.8, sweetness: 1.1 },
-      6:  { body: 3.1, tannins: 3.6, acidity: 4.6, minerality: 4.5, sweetness: 1.1 },
-      7:  { body: 4.3, tannins: 4.5, acidity: 3.9, minerality: 4.4, sweetness: 1.3 },
-      8:  { body: 3.1, tannins: 2.7, acidity: 4.3, minerality: 4.2, sweetness: 1.2 },
-      9:  { body: 3.3, tannins: 3.0, acidity: 4.1, minerality: 3.8, sweetness: 1.3 },
-      10: { body: 3.6, tannins: 3.4, acidity: 3.9, minerality: 4.0, sweetness: 1.3 },
-      11: { body: 3.8, tannins: 3.5, acidity: 3.8, minerality: 4.3, sweetness: 1.2 },
-      12: { body: 3.5, tannins: 3.3, acidity: 4.2, minerality: 4.6, sweetness: 1.2 },
-      13: { body: 3.6, tannins: 4.3, acidity: 4.6, minerality: 4.5, sweetness: 1.0 },
-      14: { body: 3.7, tannins: 4.2, acidity: 4.3, minerality: 4.1, sweetness: 1.4 },
-      15: { body: 3.9, tannins: 3.6, acidity: 3.5, minerality: 3.6, sweetness: 1.4 },
-      19: { body: 3.5, tannins: 3.3, acidity: 4.2, minerality: 4.3, sweetness: 1.1 }
-    };
-
     function getWineTasteProfile(w) {
       if (w.taste_profile && typeof w.taste_profile === "object") {
-        return w.taste_profile;
-      }
-      const preset = DEFAULT_WINE_TASTE_PROFILES[w.id];
-      if (preset) {
-        w.taste_profile = { ...preset };
         return w.taste_profile;
       }
       const fam = getStyleFamily(w.style);
@@ -6427,6 +6341,8 @@
     function renderLedgerTable() {
       const tbody = document.getElementById("ledgerTableBody");
       const gridContainer = document.getElementById("atlasCardsGridContainer");
+      const parentSec = gridContainer ? gridContainer.closest("section") : null;
+      if (parentSec && parentSec.style.display === "none") return;
       const q = searchQuery.trim().toLowerCase();
 
       const isNuitsWine = w => String(w.sub_region || "").includes("Нюи");
@@ -6584,12 +6500,12 @@
         .replace(/>/g, "&gt;");
     }
 
-    let tasteStrictPersonalOnly = false;
+    let tasteStrictPersonalOnly = true;
 
-    function getWineEffectiveTasteScore(w) {
+    function getWineEffectiveTasteScore(w, anyPersonalRatedInCollection = true) {
       const pair = computePairScore(w);
       if (pair !== null) return pair;
-      if (tasteStrictPersonalOnly) return null;
+      if (tasteStrictPersonalOnly && anyPersonalRatedInCollection) return null;
       return w.vivino_avg ? Number(w.vivino_avg) : null;
     }
 
@@ -6603,6 +6519,7 @@
 
       const allWines = atlasData.wines;
       const personallyRated = allWines.filter(w => computePairScore(w) !== null);
+      const hasAnyPersonal = personallyRated.length > 0;
       const bothRated = allWines.filter(w =>
         w.rating_az !== null && w.rating_az !== undefined && w.rating_az !== "" &&
         w.rating_anya !== null && w.rating_anya !== undefined && w.rating_anya !== ""
@@ -6610,7 +6527,7 @@
 
       // Compute scored wines under current mode
       const scoredWines = allWines
-        .map(w => ({ w, score: getWineEffectiveTasteScore(w), isPersonal: computePairScore(w) !== null }))
+        .map(w => ({ w, score: getWineEffectiveTasteScore(w, hasAnyPersonal), isPersonal: computePairScore(w) !== null }))
         .filter(item => item.score !== null)
         .sort((a, b) => {
           if (b.isPersonal !== a.isPersonal && !tasteStrictPersonalOnly) {
@@ -6690,6 +6607,10 @@
         synergySub = `Оценено обоими: ${bothRated.length} (ср. расхождение ${avgDiff.toFixed(2)})`;
       }
 
+      const topRegParts = topRegion ? String(topRegion.key || "").split("·").map(s => s.trim()).filter(Boolean) : [];
+      const topRegMain = topRegParts.length > 1 ? topRegParts[topRegParts.length - 1] : (topRegParts[0] || "Добавьте оценки");
+      const topRegParent = topRegParts.length > 1 ? topRegParts.slice(0, -1).join(" · ") : (topRegion?.wines?.[0]?.country || "Терруар");
+
       kpiGrid.innerHTML = `
         <div class="taste-kpi-card">
           <div class="taste-kpi-label">Дегустационный архив</div>
@@ -6698,8 +6619,8 @@
         </div>
         <div class="taste-kpi-card">
           <div class="taste-kpi-label">Лидирующий регион</div>
-          <div class="taste-kpi-val">${topRegion ? topRegion.key.split("·")[1].trim() : "Добавьте оценки"}</div>
-          <div class="taste-kpi-sub num">${topRegion ? `${topRegion.key.split("·")[0].trim()} · ${topRegion.avg.toFixed(2)} (${topRegion.wines.length} бут.)` : "-"}</div>
+          <div class="taste-kpi-val">${topRegion ? escapeHtml(topRegMain) : "Добавьте оценки"}</div>
+          <div class="taste-kpi-sub num">${topRegion ? `${escapeHtml(topRegParent)} · ${topRegion.avg.toFixed(2)} (${topRegion.wines.length} бут.)` : "-"}</div>
         </div>
         <div class="taste-kpi-card">
           <div class="taste-kpi-label">Любимый стиль</div>
@@ -6810,7 +6731,7 @@
               <span class="num" style="color:var(--color-crimson);white-space:nowrap;">${score.toFixed(1)}</span>
             </div>
             <div class="taste-bar-meta num" style="margin-top:4px;">
-              <span>${w.commune.split("(")[0].trim()} · ${w.elevation_m || 280} м</span>
+              <span>${String(w.commune || w.macro_region || "").split("(")[0].trim()} · ${w.elevation_m || 280} м</span>
               <span>${isPersonal ? `${azStr} · ${anyaStr}` : `Ориентир Vivino ${score.toFixed(1)}`}</span>
             </div>
           </div>
@@ -6920,7 +6841,7 @@
             </td>
             <td class="diary-td-avg" data-mobile-label="Средняя" style="text-align:center;" data-diary-select-id="${w.id}">${pairHtml}</td>
             <td class="diary-td-note">
-              <input type="text" class="diary-input-text" data-diary-note-id="${w.id}" value="${escapeAttr(w.notes || '')}" placeholder="Заметка..." aria-label="Заметка о вине ${escapeAttr(w.name)}" />
+              <textarea rows="2" class="diary-input-text" style="resize:vertical;min-height:42px;" data-diary-note-id="${w.id}" title="${escapeAttr(w.notes || '')}" placeholder="Заметка..." aria-label="Заметка о вине ${escapeAttr(w.name)}">${escapeHtml(w.notes || '')}</textarea>
             </td>
             <td class="diary-td-bought">
               <input type="text" class="diary-input-text" data-diary-purchased-id="${w.id}" value="${escapeAttr(w.purchased_at || '')}" placeholder="Где куплено..." aria-label="Где куплено ${escapeAttr(w.name)}" />
@@ -7162,55 +7083,6 @@
     }
 
 
-
-    document.querySelectorAll("#zoomBreadcrumbBar .pill-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const lvl = Number(btn.getAttribute("data-zoom-level"));
-        const w = atlasData.wines.find(item => item.id === selectedWineId) || atlasData.wines[0];
-        const activeReg = (selectedTerroirRegionId && WORLD_WINE_REGIONS.find(r => r.id === selectedTerroirRegionId))
-          || (w ? findMatchingWorldTerroirRegion(w) : null);
-        if (lvl === 1) {
-          applyRegionPreset("world");
-        } else if (lvl === 2) {
-          const cStr = ((activeReg && (activeReg.country_label || activeReg.country)) || (w && w.country) || "").toLowerCase();
-          if (cStr.includes("герман") || cStr.includes("de")) {
-            applyRegionPreset("germany");
-          } else if (cStr.includes("итал") || cStr.includes("it")) {
-            applyRegionPreset("italy");
-          } else if (cStr.includes("испан") || cStr.includes("португ") || cStr.includes("es") || cStr.includes("pt")) {
-            applyRegionPreset("spain");
-          } else if (cStr.includes("аргент") || cStr.includes("чили") || cStr.includes("ar") || cStr.includes("cl")) {
-            applyRegionPreset("south_america");
-          } else if (cStr.includes("сша") || cStr.includes("us")) {
-            applyRegionPreset("usa");
-          } else if (cStr.includes("австрал") || cStr.includes("зеланд") || cStr.includes("au") || cStr.includes("nz")) {
-            applyRegionPreset("oceania");
-          } else if (cStr.includes("юар") || cStr.includes("za")) {
-            applyRegionPreset("south_africa");
-          } else if (cStr.includes("росси") || cStr.includes("крым") || cStr.includes("ru")) {
-            applyRegionPreset("crimea_macro");
-          } else {
-            applyRegionPreset("france");
-          }
-        } else if (lvl === 3) {
-          if (activeReg && activeReg.lat && activeReg.lon) {
-            map.flyTo([activeReg.lat, activeReg.lon], activeReg.zoom || 9, { duration: 0.65 });
-          } else if (w && w.lat && w.lon) {
-            map.flyTo([w.lat, w.lon], 9, { duration: 0.65 });
-          } else {
-            applyRegionPreset("burgundy");
-          }
-        } else if (lvl === 4) {
-          if (w && w.lat && w.lon) {
-            map.setView([w.lat, w.lon], 14, { animate: true });
-          } else if (activeReg && activeReg.lat && activeReg.lon) {
-            map.setView([activeReg.lat, activeReg.lon], 13, { animate: true });
-          } else {
-            applyRegionPreset("gevrey");
-          }
-        }
-      });
-    });
 
     function syncDiaryFilterPillsUI() {
       const diaryBtn = document.getElementById("toggleMapDiaryBtn");
@@ -8347,9 +8219,213 @@
       return rows;
     }
 
+    function getVivinoImportSettingsFromModal() {
+      const person = (document.getElementById("vivinoImportPersonSelect")?.value || "anya") === "az" ? "az" : "anya";
+      const sharedSince = (document.getElementById("vivinoSharedSinceInput")?.value || "").trim();
+      const sharedOnly = Boolean(document.getElementById("vivinoSharedOnlyCheck")?.checked);
+      const anyaHandleRaw = (document.getElementById("vivinoAnyaHandleInput")?.value || "").trim();
+      const mHandle = anyaHandleRaw.match(/\/users\/([a-zA-Z0-9._-]+)/i);
+      const anyaHandle = mHandle ? mHandle[1] : anyaHandleRaw.replace(/^@/, "");
+      if (!atlasData.account || typeof atlasData.account !== "object") atlasData.account = {};
+      if (!atlasData.account.partner_account || typeof atlasData.account.partner_account !== "object") {
+        atlasData.account.partner_account = { name: "Anna Zaigrina", handle: "", user_id: null, country_code: "LV", shared_since: "" };
+      }
+      if (anyaHandle) atlasData.account.partner_account.handle = anyaHandle;
+      atlasData.account.partner_account.shared_since = sharedSince;
+      return { person, sharedSince, sharedOnly, anyaHandle };
+    }
+
+    function mergeImportedPersonNote(existingNote, incomingNote, person) {
+      const inc = String(incomingNote || "").trim();
+      const cur = String(existingNote || "").trim();
+      if (!inc) return cur;
+      if (!cur) return person === "anya" ? `Аня: ${inc}` : inc;
+      if (cur.toLowerCase().includes(inc.toLowerCase())) return cur;
+      return `${cur} · ${person === "anya" ? "Аня" : "Артём"}: ${inc}`;
+    }
+
+    async function upsertVivinoItemsForPerson(rawItems, settings = {}) {
+      const person = settings.person === "az" ? "az" : "anya";
+      const sharedSince = String(settings.sharedSince || "").trim();
+      const sharedOnly = Boolean(settings.sharedOnly);
+      const scoreField = person === "anya" ? "rating_anya" : "rating_az";
+      const partsField = person === "anya" ? "rating_anya_parts" : "rating_az_parts";
+      const existingDates = new Set((atlasData.wines || []).map(w => String(w.tasted_date || "").slice(0, 10)).filter(Boolean));
+      let addedCount = 0;
+      let mergedCount = 0;
+      let maxId = Math.max(19, ...(atlasData.wines || []).map(w => Number(w.id) || 0));
+
+      for (const item of (rawItems || [])) {
+        let producer = String(item.producer || "").trim();
+        let name = String(item.name || "").trim();
+        let vintage = String(item.vintage || "").trim();
+        if (!vintage || vintage === "0" || /^u\.?v\.?$/i.test(vintage)) vintage = "N.V.";
+        let wineId = item.wine_id ? Number(item.wine_id) : null;
+        let vintageId = item.vintage_id ? Number(item.vintage_id) : null;
+        let regionStr = String(item.region || "").trim();
+        let countryStr = String(item.country || "").trim();
+        let regStyleStr = String(item.regional_style || "").trim();
+        let vivAvg = (item.vivino_avg !== null && item.vivino_avg !== undefined && Number.isFinite(Number(item.vivino_avg)) && Number(item.vivino_avg) > 0)
+          ? +Number(item.vivino_avg).toFixed(1)
+          : null;
+        let link = String(item.vivino_url || "").trim();
+        let imgUrl = String(item.image_url || "").trim();
+
+        // Enrich via live Vivino Algolia WINES_prod when URL or query is present
+        const rawQuery = String(item.query || `${producer} ${name}`).replace(/\s+/g, " ").trim();
+        let algHit = null;
+        if (link && /vivino\.com/i.test(link) && (!producer || !wineId || item.fromRawLine)) {
+          algHit = await resolveVivinoUrlToHit(link, rawQuery);
+        }
+        if (!algHit && (wineId || rawQuery.length >= 3)) {
+          if (wineId) {
+            algHit = await fetchVivinoAlgoliaWineById(wineId, vintageId, vintage !== "N.V." ? vintage : null);
+          }
+          if (!algHit) {
+            const qHits = await queryVivinoAlgoliaCatalog(rawQuery, 4, vintageId, vintage !== "N.V." ? vintage : null);
+            algHit = qHits[0] || null;
+          }
+        }
+        if (algHit) {
+          wineId = wineId || algHit.wineId;
+          vintageId = vintageId || algHit.vintageId;
+          if ((!producer || item.fromRawLine) && algHit.wineryName) producer = algHit.wineryName;
+          if ((!name || item.fromRawLine || name.toLowerCase() === producer.toLowerCase()) && algHit.wineName) name = algHit.wineName;
+          if (vintage === "N.V." && algHit.year && /^\d{4}$/.test(String(algHit.year))) vintage = String(algHit.year);
+          if (!regionStr && algHit.regionName) regionStr = algHit.regionName;
+          if (!countryStr && algHit.countryRu) countryStr = algHit.countryRu;
+          if (!vivAvg && algHit.ratingAvg) vivAvg = Number(algHit.ratingAvg);
+          if (!link && algHit.vivinoUrl) link = algHit.vivinoUrl;
+          if (!imgUrl && algHit.imageUrl) imgUrl = algHit.imageUrl;
+        }
+        if ((!producer || !name) && rawQuery) {
+          const sp = splitProducerAndCuvee(rawQuery);
+          if (!producer) producer = sp.producer || rawQuery;
+          if (!name) name = sp.name || rawQuery;
+        }
+
+        if (!producer && !name) continue;
+        const probe = { id: maxId + 1, wine_id: wineId, vintage_id: vintageId, producer: producer || name, name: name || producer, vintage };
+        const existingMatch = (atlasData.wines || []).find(ex =>
+          isSameWineIdentity(ex, probe) ||
+          (wineId && ex.wine_id && Number(ex.wine_id) === Number(wineId) && String(ex.vintage || "N.V.") === vintage)
+        );
+
+        const rawRating = item.rating !== undefined && item.rating !== null && String(item.rating).trim() !== ""
+          ? parseFloat(String(item.rating).replace(",", "."))
+          : NaN;
+        const userRating = (Number.isFinite(rawRating) && rawRating >= 1 && rawRating <= 5)
+          ? +rawRating.toFixed(2)
+          : null;
+        const rawDate = String(item.tasted_date || "").trim();
+        const tastedDate = /^\d{4}-\d{2}-\d{2}/.test(rawDate) ? rawDate.slice(0, 10) : "";
+
+        if (existingMatch) {
+          let changed = false;
+          if (userRating !== null && existingMatch[scoreField] !== userRating) {
+            existingMatch[scoreField] = userRating;
+            const curParts = existingMatch[partsField];
+            if (!curParts || typeof curParts !== "object" || STRUCTURAL_CRITERIA.every(c => curParts[c.key] === null || curParts[c.key] === undefined)) {
+              existingMatch[partsField] = { aroma: userRating, balance: userRating, finish: userRating, complexity: userRating };
+            }
+            changed = true;
+          }
+          const nextNotes = mergeImportedPersonNote(existingMatch.notes, item.note, person);
+          if (nextNotes !== String(existingMatch.notes || "")) {
+            existingMatch.notes = nextNotes;
+            changed = true;
+          }
+          if (wineId && !existingMatch.wine_id) { existingMatch.wine_id = wineId; changed = true; }
+          if (vintageId && !existingMatch.vintage_id) { existingMatch.vintage_id = vintageId; changed = true; }
+          if (vivAvg && !existingMatch.vivino_avg) { existingMatch.vivino_avg = vivAvg; changed = true; }
+          if (changed) {
+            syncWinePairRating(existingMatch);
+            touchWineEdit(existingMatch);
+            mergedCount++;
+          }
+          continue;
+        }
+
+        if (person === "anya") {
+          if (sharedSince && tastedDate && tastedDate < sharedSince) continue;
+          if (sharedOnly && !sharedSince && !(tastedDate && existingDates.has(tastedDate))) continue;
+        }
+
+        maxId += 1;
+        const textContext = `${producer} ${name} ${regionStr} ${regStyleStr}`;
+        const gMatch = typeof extractGrapesFromText === "function" ? extractGrapesFromText(textContext) : null;
+        const detStyle = (algHit && algHit.style) || detectDetailedWineStyle(textContext, gMatch ? gMatch.style : null) || (gMatch ? gMatch.style : "red");
+        const detClass = (algHit && algHit.wineClass) || detectWineClassification(textContext, detStyle);
+        const matchedReg = findMatchingWorldTerroirRegion({
+          country: countryStr,
+          macro_region: regionStr,
+          commune: regionStr,
+          name: name || producer,
+          producer: producer || name
+        });
+        const defBottle = imgUrl || WINE_STYLE_SCHEMA[detStyle]?.bottle || "img/labels/bottle_17.png";
+        const ratingAz = person === "az" ? userRating : null;
+        const ratingAnya = person === "anya" ? userRating : null;
+        const formattedNote = mergeImportedPersonNote("", item.note, person);
+
+        const newWine = {
+          id: maxId,
+          _uid: `vivino_${vintageId || wineId || maxId}_${Date.now().toString(36)}`,
+          _updatedAt: Date.now(),
+          _userEdited: true,
+          wine_id: wineId,
+          vintage_id: vintageId,
+          user_vintage_id: null,
+          producer: producer || name,
+          name: name || producer,
+          vintage,
+          style: detStyle,
+          style_label: getStyleLabel(detStyle),
+          wine_class: detClass,
+          grapes: gMatch ? gMatch.grapesStr : "",
+          abv: "",
+          country: (matchedReg && (matchedReg.country_label || matchedReg.country)) || countryStr,
+          macro_region: regionStr || (matchedReg ? matchedReg.macro_region : ""),
+          sub_region: regionStr || (matchedReg ? matchedReg.sub_region : ""),
+          commune: regionStr || (matchedReg ? matchedReg.commune : ""),
+          lieu_dit: "",
+          lat: matchedReg ? Number(matchedReg.lat) : 46.9935,
+          lon: matchedReg ? Number(matchedReg.lon) : 4.7562,
+          soil: "",
+          elevation: "",
+          elevation_m: null,
+          vine_age: "",
+          aging: "",
+          rating_az: ratingAz,
+          rating_anya: ratingAnya,
+          rating_az_parts: { aroma: ratingAz, balance: ratingAz, finish: ratingAz, complexity: ratingAz },
+          rating_anya_parts: { aroma: ratingAnya, balance: ratingAnya, finish: ratingAnya, complexity: ratingAnya },
+          rating: null,
+          vivino_avg: vivAvg,
+          notes: formattedNote,
+          tasted_date: tastedDate || new Date().toISOString().slice(0, 10),
+          purchased_at: "",
+          bottle_studio: defBottle,
+          photos: [defBottle],
+          appellation_rank: deduplicateDotParts([detClass, regionStr]),
+          vivino_url: link || (vintageId ? `https://www.vivino.com/wines/${vintageId}` : (wineId ? `https://www.vivino.com/w/${wineId}` : null)),
+          guide_source: person === "anya" ? "Импорт из Vivino (Anna Zaigrina)" : "Импорт из Vivino (@artem.zaigrin)"
+        };
+        enrichWineMetadata(newWine);
+        syncWinePairRating(newWine);
+        atlasData.wines.unshift(newWine);
+        addedCount++;
+      }
+
+      return { addedCount, mergedCount };
+    }
+
     async function handleVivinoCsvImportFile(file) {
       if (!file) return;
+      const logEl = document.getElementById("vivinoImportStatusLog");
       try {
+        const settings = getVivinoImportSettingsFromModal();
+        if (logEl) logEl.textContent = "Читаем CSV и обогащаем карточки в Vivino...";
         const text = await file.text();
         const matrix = parseCsvMatrix(text.replace(/^\uFEFF/, ""));
         if (matrix.length < 2) {
@@ -8365,111 +8441,200 @@
         const iCountry = colIdx(["country", "страна"]);
         const iRegStyle = colIdx(["regional wine style", "wine type", "style"]);
         const iAvg = colIdx(["average rating", "vivino rating"]);
-        const iUserRating = colIdx(["your rating", "user rating", "rating"]);
-        const iNote = colIdx(["your review", "personal note", "note", "review"]);
-        const iDate = colIdx(["scan date", "date", "created at"]);
-        const iLink = colIdx(["link to wine", "url", "link"]);
+        const iUserRating = colIdx(["your rating", "user rating", "rating", "оценка"]);
+        const iNote = colIdx(["your review", "personal note", "note", "review", "заметка"]);
+        const iDate = colIdx(["scan date", "date", "created at", "дата"]);
+        const iLink = colIdx(["link to wine", "url", "link", "ссылка"]);
 
-        let addedCount = 0;
-        let maxId = Math.max(19, ...(atlasData.wines || []).map(w => Number(w.id) || 0));
-
+        const rawItems = [];
         for (let r = 1; r < matrix.length; r++) {
           const cols = matrix[r];
           const producer = (iProducer >= 0 ? cols[iProducer] : "").trim();
           const name = (iName >= 0 ? cols[iName] : "").trim();
           if (!producer && !name) continue;
-          const vintageRaw = (iVintage >= 0 ? cols[iVintage] : "").trim();
-          const vintage = (!vintageRaw || vintageRaw === "0" || /^u\.?v\.?$/i.test(vintageRaw)) ? "N.V." : vintageRaw;
           const link = (iLink >= 0 ? cols[iLink] : "").trim();
           const vidMatch = link.match(/\/wines\/(\d+)/);
-          const vid = vidMatch ? Number(vidMatch[1]) : null;
-
-          const candidateProbe = { id: maxId + 1, vintage_id: vid, producer: producer || name, name: name || producer, vintage };
-          if ((atlasData.wines || []).some(existing => isSameWineIdentity(existing, candidateProbe))) {
-            continue;
-          }
-
-          maxId += 1;
-          const regionStr = (iRegion >= 0 ? cols[iRegion] : "").trim();
-          const countryStr = (iCountry >= 0 ? cols[iCountry] : "").trim();
-          const regStyleStr = (iRegStyle >= 0 ? cols[iRegStyle] : "").trim();
-          const textContext = `${producer} ${name} ${regionStr} ${regStyleStr}`;
-          const gMatch = typeof extractGrapesFromText === "function" ? extractGrapesFromText(textContext) : null;
-          const detStyle = detectDetailedWineStyle(textContext, gMatch ? gMatch.style : null) || (gMatch ? gMatch.style : "red");
-          const detClass = detectWineClassification(textContext, detStyle);
-
-          const matchedReg = findMatchingWorldTerroirRegion({
-            country: countryStr,
-            macro_region: regionStr,
-            commune: regionStr,
-            name: name || producer,
-            producer: producer || name
+          const widMatch = link.match(/\/w\/(\d+)/);
+          rawItems.push({
+            producer,
+            name,
+            vintage: (iVintage >= 0 ? cols[iVintage] : "").trim(),
+            vintage_id: vidMatch ? Number(vidMatch[1]) : null,
+            wine_id: widMatch ? Number(widMatch[1]) : null,
+            region: (iRegion >= 0 ? cols[iRegion] : "").trim(),
+            country: (iCountry >= 0 ? cols[iCountry] : "").trim(),
+            regional_style: (iRegStyle >= 0 ? cols[iRegStyle] : "").trim(),
+            vivino_avg: iAvg >= 0 ? parseFloat(String(cols[iAvg] || "").replace(",", ".")) : null,
+            rating: iUserRating >= 0 ? cols[iUserRating] : null,
+            note: (iNote >= 0 ? cols[iNote] : "").trim(),
+            tasted_date: (iDate >= 0 ? cols[iDate] : "").trim(),
+            vivino_url: link
           });
-          const rawUserRating = iUserRating >= 0 ? parseFloat(String(cols[iUserRating] || "").replace(",", ".")) : NaN;
-          const userRating = (Number.isFinite(rawUserRating) && rawUserRating > 0) ? Math.min(5, Math.max(1, +rawUserRating.toFixed(2))) : null;
-          const rawAvg = iAvg >= 0 ? parseFloat(String(cols[iAvg] || "").replace(",", ".")) : NaN;
-          const vivAvg = (Number.isFinite(rawAvg) && rawAvg > 0) ? +rawAvg.toFixed(1) : null;
-          const rawDate = (iDate >= 0 ? cols[iDate] : "").trim();
-          const tastedDate = /^\d{4}-\d{2}-\d{2}/.test(rawDate) ? rawDate.slice(0, 10) : new Date().toISOString().slice(0, 10);
-          const defBottle = WINE_STYLE_SCHEMA[detStyle]?.bottle || "img/labels/bottle_17.png";
-
-          const newWine = {
-            id: maxId,
-            _uid: `csv_${vid || maxId}_${Date.now().toString(36)}`,
-            _updatedAt: Date.now(),
-            _userEdited: true,
-            wine_id: null,
-            vintage_id: vid,
-            user_vintage_id: null,
-            producer: producer || name,
-            name: name || producer,
-            vintage,
-            style: detStyle,
-            style_label: getStyleLabel(detStyle),
-            wine_class: detClass,
-            grapes: gMatch ? gMatch.grapesStr : "",
-            abv: "",
-            country: (matchedReg && (matchedReg.country_label || matchedReg.country)) || countryStr,
-            macro_region: regionStr,
-            sub_region: regionStr,
-            commune: regionStr,
-            lieu_dit: "",
-            lat: matchedReg ? Number(matchedReg.lat) : 46.9935,
-            lon: matchedReg ? Number(matchedReg.lon) : 4.7562,
-            soil: "",
-            elevation: "",
-            elevation_m: null,
-            vine_age: "",
-            aging: "",
-            rating_az: userRating,
-            rating_anya: null,
-            rating: userRating,
-            vivino_avg: vivAvg,
-            notes: (iNote >= 0 ? cols[iNote] : "").trim(),
-            tasted_date: tastedDate,
-            purchased_at: "",
-            bottle_studio: defBottle,
-            photos: [defBottle],
-            appellation_rank: deduplicateDotParts([detClass, regionStr]),
-            vivino_url: link || (vid ? `https://www.vivino.com/wines/${vid}` : null),
-            guide_source: "Импорт CSV из Vivino"
-          };
-          enrichWineMetadata(newWine);
-          syncWinePairRating(newWine);
-          atlasData.wines.unshift(newWine);
-          addedCount++;
         }
 
-        if (addedCount > 0) {
+        const { addedCount, mergedCount } = await upsertVivinoItemsForPerson(rawItems, settings);
+        const whoLbl = settings.person === "anya" ? "Ани" : "Артёма";
+        if (addedCount > 0 || mergedCount > 0) {
           saveAtlasState({ immediateCloud: true });
           refreshAllViewsAfterCloudMerge();
-          showToast(`Импортировано новых вин из CSV Vivino: ${addedCount}`);
+          const msg = `Vivino ${whoLbl}: добавлено ${addedCount}, обновлено общих ${mergedCount}`;
+          if (logEl) logEl.textContent = msg;
+          showToast(msg);
         } else {
-          showToast("Все позиции из CSV уже есть в дневнике");
+          const msg = `Новых изменений из CSV (${whoLbl}) нет`;
+          if (logEl) logEl.textContent = msg;
+          showToast(msg);
         }
       } catch (err) {
+        if (logEl) logEl.textContent = `Ошибка CSV: ${err.message}`;
         showToast(`Ошибка чтения CSV: ${err.message}`);
       }
+    }
+
+    function parseBatchVivinoLinesToItems(rawText) {
+      const lines = String(rawText || "")
+        .split(/\r?\n/)
+        .map(l => l.replace(/\s+/g, " ").trim())
+        .filter(l => l.length >= 4 && !/^(ratings|\d+\s+ratings|taste\s+profile|unfollow|following|followers)$/i.test(l));
+      const out = [];
+      for (const line of lines) {
+        const urlM = line.match(/https?:\/\/(?:www\.)?vivino\.com\/[^\s]+/i);
+        const vivUrl = urlM ? urlM[0].replace(/[.,;)]+$/, "") : "";
+        let rest = vivUrl ? line.replace(urlM[0], " ").trim() : line;
+        let rating = null;
+        const scoreM = rest.match(/(?:★|\bоценка|\brating|[-—:|])\s*([1-5](?:[.,]\d{1,2})?)\b/i)
+          || rest.match(/\b([1-4][.,]\d|5[.,]0)\s*★?\s*$/);
+        if (scoreM) {
+          rating = parseFloat(scoreM[1].replace(",", "."));
+          rest = rest.replace(scoreM[0], " ").trim();
+        }
+        const yearM = rest.match(/\b(19[5-9]\d|20[0-2]\d)\b/);
+        const vintage = yearM ? yearM[1] : "N.V.";
+        const cleanQuery = rest
+          .replace(/\b(19[5-9]\d|20[0-2]\d)\b/g, " ")
+          .replace(/check\s+out\s+this\s+wine\.?|i\s+scanned\s+it\s+with\s+the\s+@?vivino\s+app\s*:?/gi, " ")
+          .replace(/^[\d.)\-–—•*]+\s*/, "")
+          .replace(/\s{2,}/g, " ")
+          .trim();
+        if (!vivUrl && cleanQuery.length < 3) continue;
+        const vidM = vivUrl.match(/\/wines\/(\d+)/i);
+        const widM = vivUrl.match(/\/w\/(\d+)/i);
+        out.push({
+          query: cleanQuery,
+          fromRawLine: true,
+          producer: "",
+          name: "",
+          vintage,
+          rating,
+          vivino_url: vivUrl,
+          vintage_id: vidM ? Number(vidM[1]) : null,
+          wine_id: widM ? Number(widM[1]) : null
+        });
+      }
+      return out;
+    }
+
+    async function handleVivinoBatchPasteImport() {
+      const inp = document.getElementById("vivinoBatchPasteInput");
+      const logEl = document.getElementById("vivinoImportStatusLog");
+      const raw = (inp?.value || "").trim();
+      if (!raw) {
+        showToast("Вставьте ссылки или строки вин с оценками");
+        return;
+      }
+      try {
+        const settings = getVivinoImportSettingsFromModal();
+        const items = parseBatchVivinoLinesToItems(raw);
+        if (items.length === 0) {
+          showToast("Не найдено строк с названиями или ссылками Vivino");
+          return;
+        }
+        if (logEl) logEl.textContent = `Проверяем ${items.length} поз. в каталоге Vivino...`;
+        const { addedCount, mergedCount } = await upsertVivinoItemsForPerson(items, settings);
+        const whoLbl = settings.person === "anya" ? "Ани" : "Артёма";
+        saveAtlasState({ immediateCloud: true });
+        refreshAllViewsAfterCloudMerge();
+        if (inp && (addedCount > 0 || mergedCount > 0)) inp.value = "";
+        const msg = `Vivino ${whoLbl}: добавлено ${addedCount}, обновлено общих ${mergedCount}`;
+        if (logEl) logEl.textContent = msg;
+        showToast(msg);
+      } catch (err) {
+        if (logEl) logEl.textContent = `Ошибка импорта: ${err.message}`;
+        showToast(`Ошибка импорта: ${err.message}`);
+      }
+    }
+
+    async function handleVivinoRatingsScreenshotsImport(fileList) {
+      const files = Array.from(fileList || []).filter(Boolean);
+      if (files.length === 0) return;
+      const logEl = document.getElementById("vivinoImportStatusLog");
+      const settings = getVivinoImportSettingsFromModal();
+      if (!window.Tesseract) {
+        showToast("Модуль OCR не загружен");
+        return;
+      }
+      let worker = null;
+      const extractedLines = [];
+      try {
+        worker = await window.Tesseract.createWorker("rus+eng");
+        await worker.setParameters({ tessedit_pageseg_mode: "6" });
+        for (let i = 0; i < files.length; i++) {
+          if (logEl) logEl.textContent = `Читаем скриншот Vivino ${i + 1} из ${files.length}...`;
+          const down = await downscaleImageFileToDataUrl(files[i], 1280, 0.88);
+          if (!down || !down.dataUrl) continue;
+          try {
+            const rec = await worker.recognize(down.dataUrl);
+            const rawTxt = String(rec?.data?.text || "");
+            const lines = rawTxt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            // Pair wine title lines with nearby rating numbers (e.g. "4.5" / "4,0" in Vivino Ratings feed)
+            let pendingTitleParts = [];
+            for (const ln of lines) {
+              if (/^(ratings|\d+\s+ratings|rated|you\s+rated|taste\s+profile|sort\s+by|filter|\d{1,2}:\d{2})$/i.test(ln)) continue;
+              const pureScoreM = ln.match(/^★?\s*([1-4][.,]\d|5[.,]0)\s*★?$/);
+              if (pureScoreM && pendingTitleParts.length > 0) {
+                extractedLines.push(`${pendingTitleParts.slice(-2).join(" ")} — ${pureScoreM[1]}`);
+                pendingTitleParts = [];
+                continue;
+              }
+              const inlineScoreM = ln.match(/^(.{6,90}?)\s+★?\s*([1-4][.,]\d|5[.,]0)\b/);
+              if (inlineScoreM) {
+                const combined = [...pendingTitleParts.slice(-1), inlineScoreM[1]].join(" ").trim();
+                extractedLines.push(`${combined} — ${inlineScoreM[2]}`);
+                pendingTitleParts = [];
+                continue;
+              }
+              if (/[A-Za-zА-Яа-яЁё]{3,}/.test(ln) && !/\b(followers|following|rank\s+in|reviews?|ago|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i.test(ln)) {
+                pendingTitleParts.push(ln);
+              }
+            }
+          } finally {
+            if (down.imgEl) {
+              down.imgEl.onload = null;
+              down.imgEl.onerror = null;
+              down.imgEl.src = "";
+            }
+          }
+        }
+      } finally {
+        if (worker) {
+          try { await worker.terminate(); } catch (_) {}
+        }
+      }
+
+      const items = parseBatchVivinoLinesToItems(extractedLines.join("\n"));
+      if (items.length === 0) {
+        if (logEl) logEl.textContent = "Не удалось выделить карточки со скриншотов — вставьте названия в поле выше";
+        showToast("Со скриншотов не распознаны строки с оценками");
+        return;
+      }
+      if (logEl) logEl.textContent = `Распознано карточек: ${items.length}. Ищем в каталоге Vivino...`;
+      const { addedCount, mergedCount } = await upsertVivinoItemsForPerson(items, settings);
+      const whoLbl = settings.person === "anya" ? "Ани" : "Артёма";
+      saveAtlasState({ immediateCloud: true });
+      refreshAllViewsAfterCloudMerge();
+      const msg = `Со скриншотов Vivino ${whoLbl}: добавлено ${addedCount}, обновлено общих ${mergedCount}`;
+      if (logEl) logEl.textContent = msg;
+      showToast(msg);
     }
 
     // Wire up Cloud Sync Modal & Actions
@@ -8477,6 +8642,11 @@
     document.getElementById("cloudSyncBtn")?.addEventListener("click", () => {
       const tokInp = document.getElementById("githubTokenInput");
       if (tokInp) tokInp.value = getSavedGitHubToken();
+      const partner = atlasData?.account?.partner_account || {};
+      const handleInp = document.getElementById("vivinoAnyaHandleInput");
+      if (handleInp && partner.handle && !handleInp.value) handleInp.value = partner.handle;
+      const sinceInp = document.getElementById("vivinoSharedSinceInput");
+      if (sinceInp && partner.shared_since && !sinceInp.value) sinceInp.value = partner.shared_since;
       updateCloudSyncUI();
       cloudSyncModalEl.classList.add("open");
     });
@@ -8546,14 +8716,19 @@
         showToast("Для запуска воркфлоу подключите GitHub Token выше");
         return;
       }
+      const settings = getVivinoImportSettingsFromModal();
+      saveAtlasState({ skipCloud: true });
       try {
+        const inputs = {};
+        if (settings.anyaHandle) inputs.anya_handle = settings.anyaHandle;
+        if (settings.sharedSince) inputs.shared_since = settings.sharedSince;
         await githubApiFetch(
           `/repos/${GITHUB_REPO_SLUG}/actions/workflows/sync_vivino.yml/dispatches`,
-          { method: "POST", body: { ref: GITHUB_REPO_BRANCH } },
+          { method: "POST", body: { ref: GITHUB_REPO_BRANCH, inputs } },
           tok
         );
-        showToast("Синхронизация с Vivino запущена на GitHub (обновление через ~20 сек)");
-        setTimeout(() => pullLatestCatalogFromCloud({ interactive: true }), 22000);
+        showToast("Синхронизация с Vivino запущена на GitHub (обновление через ~25 сек)");
+        setTimeout(() => pullLatestCatalogFromCloud({ interactive: true }), 25000);
       } catch (err) {
         showToast(`Не удалось запустить Action (${err.message}). Добавьте право Actions: Read and write у токена.`);
       }
@@ -8562,6 +8737,14 @@
       const file = e.target.files && e.target.files[0];
       e.target.value = "";
       await handleVivinoCsvImportFile(file);
+    });
+    document.getElementById("importVivinoScreenshotsInput")?.addEventListener("change", async e => {
+      const files = e.target.files;
+      await handleVivinoRatingsScreenshotsImport(files);
+      e.target.value = "";
+    });
+    document.getElementById("runVivinoBatchPasteBtn")?.addEventListener("click", async () => {
+      await handleVivinoBatchPasteImport();
     });
     document.getElementById("importJsonFileInput")?.addEventListener("change", async e => {
       const file = e.target.files && e.target.files[0];
@@ -8612,11 +8795,12 @@
 
 
     // =========================================================================
-    // 1. 4-DIGIT PIN GATE ON ENTRY (SHA-256 verified, default PIN: 1988)
+    // 1. 4-DIGIT PIN GATE ON ENTRY (SHA-256 verified, zero plaintext storage)
     // =========================================================================
     const DEFAULT_PIN_SHA256 = "8266498d969081c29737b8daeb5b51d60e56d008fff243a39d16c3032d42f6cf";
     const PIN_UNLOCK_KEY = "az_wine_pin_unlocked_v1";
     const PIN_CUSTOM_HASH_KEY = "az_wine_custom_pin_hash_v1";
+    try { localStorage.removeItem("az_wine_custom_pin_plain_fallback"); } catch (_) {}
     const pinGateModal = document.getElementById("pinGateModal");
     const pinGateSub = document.getElementById("pinGateSub");
     const pinGateHint = document.getElementById("pinGateHint");
@@ -8628,7 +8812,14 @@
         const buf = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
         return Array.from(new Uint8Array(buf)).map(b => (b + 0x100).toString(16).slice(1)).join("");
       }
-      return str === "1988" ? DEFAULT_PIN_SHA256 : str;
+      // Pure JS FNV/SHA fallback should never store plaintext
+      let h1 = 0xdeadbeef ^ str.length, h2 = 0x41c6ce57 ^ str.length;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+      }
+      return (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
     }
 
     function updatePinDotsUI() {
@@ -8640,7 +8831,7 @@
     async function verifyEnteredPin() {
       const targetHash = localStorage.getItem(PIN_CUSTOM_HASH_KEY) || DEFAULT_PIN_SHA256;
       const enteredHash = await sha256Hex(currentPinBuffer);
-      if (enteredHash === targetHash || currentPinBuffer === localStorage.getItem("az_wine_custom_pin_plain_fallback")) {
+      if (enteredHash === targetHash) {
         localStorage.setItem(PIN_UNLOCK_KEY, "1");
         pinGateModal.classList.remove("locked");
         currentPinBuffer = "";
@@ -8704,7 +8895,7 @@
       if (/^\d{4}$/.test(trimmed)) {
         const newHash = await sha256Hex(trimmed);
         localStorage.setItem(PIN_CUSTOM_HASH_KEY, newHash);
-        localStorage.setItem("az_wine_custom_pin_plain_fallback", trimmed);
+        localStorage.removeItem("az_wine_custom_pin_plain_fallback");
         showToast("Новый 4-значный PIN-код сохранён");
       } else {
         localStorage.removeItem(PIN_UNLOCK_KEY);
@@ -8802,20 +8993,22 @@
         if (f.geometry && f.geometry.coordinates) walk(f.geometry.coordinates);
         const lat = count ? +(sumLat / count).toFixed(5) : 47.0;
         const lon = count ? +(sumLon / count).toFixed(5) : 4.8;
-        const name = p.name || "";
+        const name = p.cadastral_name || p.name || "";
+        const displayLabel = p.name || name;
         const commune = p.commune || "";
         const region = p.region || "Бургундия";
         const tier = p.tier || "village";
         const soil = p.soil || "";
         return {
           name,
+          displayLabel,
           commune,
           region,
           tier,
           soil,
           lat,
           lon,
-          searchKey: `${name} ${commune} ${region}`.toLowerCase()
+          searchKey: `${name} ${displayLabel} ${commune} ${region}`.toLowerCase()
         };
       });
     })();
@@ -9515,7 +9708,7 @@
         clearTimeout(timer);
         if (jinaResp.ok) {
           const jinaJson = await jinaResp.json();
-          const finalUrl = String(jinaJson?.data?.url || "");
+          const finalUrl = String(jinaJson?.data?.finalUrl || jinaJson?.data?.url || "");
           const pageTitle = String(jinaJson?.data?.title || "")
             .replace(/\s*[|·-]\s*Vivino.*$/i, "")
             .replace(/^Buy\s+/i, "")
