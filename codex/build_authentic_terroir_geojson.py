@@ -967,7 +967,7 @@ def verify_deliverable_invariants(root_dir="."):
     with open(wpath, "r", encoding="utf-8") as f:
         wdata = json.load(f)
     wines = wdata.get("wines", [])
-    assert len(wines) >= 18, f"Expected >=18 canonical wines, got {len(wines)}"
+    assert len(wines) >= 17, f"Expected >=17 canonical wines, got {len(wines)}"
     partner = wdata.get("account", {}).get("partner_account", {})
     assert partner.get("name") == "Anna Zaigrina", f"Missing Anna Zaigrina partner_account: {partner}"
     for w in wines:

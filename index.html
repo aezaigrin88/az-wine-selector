@@ -2872,10 +2872,77 @@
       font-weight: 700;
       color: var(--color-ink);
     }
-    .cloud-sync-hint {
+      .cloud-sync-hint {
       font-size: 0.78rem;
       line-height: 1.42;
       color: var(--color-ink-secondary);
+    }
+    .anya-cand-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .anya-cand-row {
+      display: grid;
+      grid-template-columns: 24px 36px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: #FFFDF7;
+      border: 1px solid rgba(138, 121, 93, 0.35);
+    }
+    .anya-cand-row.unchecked {
+      opacity: 0.52;
+      background: rgba(245, 223, 184, 0.32);
+    }
+    .anya-cand-thumb {
+      width: 34px;
+      height: 52px;
+      object-fit: contain;
+      border-radius: 4px;
+      background: #FDEDD0;
+    }
+    .anya-quick-results {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 210px;
+      overflow-y: auto;
+      padding: 6px;
+      border-radius: 8px;
+      background: #FFFDF7;
+      border: 1px solid var(--color-border-strong, #C8B48E);
+    }
+    .anya-quick-results.visible {
+      display: flex;
+    }
+    .anya-quick-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--color-ink);
+    }
+    .anya-quick-item:hover, .anya-quick-item:active {
+      background: #F5DFB8;
+      border-color: rgba(168, 32, 36, 0.28);
+    }
+    .cloud-advanced-details summary {
+      font-size: 0.80rem;
+      font-weight: 600;
+      color: var(--color-ink-secondary);
+      cursor: pointer;
+      padding: 6px 2px;
+      user-select: none;
     }
 
   </style>
@@ -2906,7 +2973,10 @@
           </svg>
           Добавить вино
         </button>
-        <button type="button" class="btn" id="cloudSyncBtn" title="Облачная синхронизация дневника между телефоном и ноутбуком (GitHub + Vivino)">
+        <button type="button" class="btn" id="openAnyaImportBtn" title="Выбрать общие вина из Vivino Ани по скриншотам или названию">
+          Вина Ани
+        </button>
+        <button type="button" class="btn" id="cloudSyncBtn" title="Синхронизация дневника между телефоном и компьютером">
           <span class="cloud-sync-dot" id="cloudSyncStatusDot" aria-hidden="true"></span>
           <span id="cloudSyncBtnLabel">Облако</span>
         </button>
@@ -2941,6 +3011,10 @@
 
           <button type="button" class="btn" id="startBarcodeScanBtn" title="Сканировать QR или штрих-код камерой">
             Камера
+          </button>
+
+          <button type="button" class="btn" id="openAnyaImportFromDrawerBtn" title="Перенести общие вина из Vivino Ани">
+            Из Vivino Ани
           </button>
 
           <button type="button" class="btn" id="configAiKeyBtn" style="display:none;" title="Ключ Gemini API">
@@ -3320,7 +3394,7 @@
             </div>
 
             <div class="specimen-stage" id="specimenStage">
-              <img id="dossierMainBottleImg" class="specimen-main-img" src="img/labels/bottle_19.jpg?v=20261104a" alt="Изображение бутылки" />
+              <img id="dossierMainBottleImg" class="specimen-main-img" src="img/labels/bottle_17.png?v=20261105a" alt="Изображение бутылки" />
             </div>
             <div id="specimenPhotosStrip" class="specimen-photos-strip"></div>
           </div>
@@ -3622,7 +3696,7 @@
         <button type="button" class="btn" id="closeLightboxBtn" style="padding:4px 10px;font-size:0.80rem;">Закрыть (Esc)</button>
       </div>
       <div class="lightbox-body">
-        <img id="lightboxBottleImg" class="lightbox-img" src="img/labels/bottle_19.jpg?v=20261104a" alt="Крупное официальное изображение бутылки" />
+        <img id="lightboxBottleImg" class="lightbox-img" src="img/labels/bottle_17.png?v=20261105a" alt="Крупное официальное изображение бутылки" />
         <div id="lightboxPhotosStrip" class="specimen-photos-strip" style="justify-content:center;margin-top:8px;"></div>
         <div class="lightbox-caption" id="lightboxBottleCaption">Официальное изображение бутылки (Vivino)</div>
       </div>
@@ -3633,101 +3707,100 @@
     </div>
   </div>
 
-  <!-- Cloud Sync & Vivino Modal -->
-  <div class="lightbox-backdrop" id="cloudSyncModal" role="dialog" aria-modal="true" aria-labelledby="cloudSyncModalTitle">
-    <div class="lightbox-panel" style="max-width:620px;width:94vw;">
+  <!-- Dedicated 1-Screen Anya Vivino Shared Wines Picker Modal -->
+  <div class="lightbox-backdrop" id="anyaVivinoModal" role="dialog" aria-modal="true" aria-labelledby="anyaVivinoModalTitle">
+    <div class="lightbox-panel" style="max-width:560px;width:94vw;">
       <div class="qcard-header qcard-header-crimson">
-        <span id="cloudSyncModalTitle">Облачная синхронизация дневника</span>
+        <span id="anyaVivinoModalTitle">Общие вина из Vivino Ани</span>
+        <button type="button" class="btn" id="closeAnyaVivinoModalBtn" style="padding:4px 10px;font-size:0.80rem;">Закрыть</button>
+      </div>
+      <div class="lightbox-body" style="align-items:stretch;text-align:left;gap:10px;max-height:82vh;overflow-y:auto;padding:15px;">
+        <div class="cloud-sync-hint" style="font-size:0.82rem;color:var(--color-ink);">
+          Выберите скриншоты раздела <b>Ratings</b> из Vivino Ани с телефона или найдите вино по названию, а затем оставьте галочки у тех вин, которые вы пили вместе.
+        </div>
+
+        <label for="importVivinoScreenshotsInput" class="btn btn-primary" style="cursor:pointer;justify-content:center;padding:10px 14px;font-size:0.88rem;width:100%;">
+          Выбрать скриншоты оценок из Vivino
+        </label>
+        <input id="importVivinoScreenshotsInput" type="file" accept="image/*" multiple style="display:none;" />
+
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input id="anyaQuickWineSearchInput" type="search" class="form-input" style="flex:1;" placeholder="Или введите название вина / ссылку Vivino..." autocomplete="off" />
+          <button type="button" class="btn" id="anyaQuickSearchBtn" style="padding:7px 11px;white-space:nowrap;">Найти</button>
+        </div>
+        <div id="anyaQuickSearchResults" class="anya-quick-results"></div>
+
+        <div id="vivinoImportStatusLog" style="font-size:0.79rem;font-weight:600;color:var(--color-prussian-deep);min-height:18px;"></div>
+
+        <div id="anyaCandidatesSection" style="display:none;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span style="font-size:0.80rem;font-weight:700;color:var(--color-ink);" id="anyaCandidatesHeaderLabel">Отметьте вина, которые пили вместе:</span>
+            <button type="button" class="pill-btn" id="clearAnyaCandidatesBtn" style="font-size:0.74rem;padding:2px 8px;">Очистить</button>
+          </div>
+          <div id="anyaCandidatesList" class="anya-cand-list"></div>
+          <button type="button" class="btn btn-primary" id="commitAnyaCandidatesBtn" style="justify-content:center;padding:10px 14px;font-size:0.88rem;width:100%;margin-top:2px;">
+            Добавить выбранные в дневник
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimalist Cloud Sync Modal -->
+  <div class="lightbox-backdrop" id="cloudSyncModal" role="dialog" aria-modal="true" aria-labelledby="cloudSyncModalTitle">
+    <div class="lightbox-panel" style="max-width:500px;width:94vw;">
+      <div class="qcard-header qcard-header-crimson">
+        <span id="cloudSyncModalTitle">Синхронизация устройств</span>
         <button type="button" class="btn" id="closeCloudSyncModalBtn" style="padding:4px 10px;font-size:0.80rem;">Закрыть</button>
       </div>
       <div class="lightbox-body" style="align-items:stretch;text-align:left;gap:12px;max-height:80vh;overflow-y:auto;padding:16px;">
         <div class="cloud-sync-sec" id="cloudSyncStatusBanner">
-          <div class="cloud-sync-sec-title" id="cloudSyncStateTitle">Проверка статуса синхронизации...</div>
-          <div class="cloud-sync-hint" id="cloudSyncStateDetail">Новые бутылки и правки из этого браузера можно сохранять напрямую в общий репозиторий aezaigrin88/az-wine-selector.</div>
+          <div class="cloud-sync-sec-title" id="cloudSyncStateTitle">Проверка статуса...</div>
+          <div class="cloud-sync-hint" id="cloudSyncStateDetail">Все записи автоматически сохраняются на этом устройстве.</div>
         </div>
 
-        <div class="cloud-sync-sec">
-          <div class="cloud-sync-sec-title">1. Прямая запись в GitHub (телефон и ноутбук)</div>
-          <div class="cloud-sync-hint">
-            Создайте <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" style="color:var(--color-crimson);font-weight:700;text-decoration:underline;">Fine-Grained Token на GitHub</a> для репозитория <code>aezaigrin88/az-wine-selector</code> с правом <b>Contents: Read and write</b> (и при желании <b>Actions: Read and write</b> для запуска Vivino). Ключ хранится только в вашем браузере.
+        <div class="cloud-sync-sec" id="cloudSetupSection">
+          <div class="cloud-sync-sec-title">Единый дневник на телефоне и компьютере</div>
+          <div class="cloud-sync-hint" id="cloudSetupHint">
+            Чтобы новые вина с телефона сразу появлялись и на компьютере, один раз вставьте ключ синхронизации (или откройте на телефоне ссылку со второго устройства).
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <input id="githubTokenInput" type="password" class="form-input" style="flex:1;min-width:210px;" placeholder="github_pat_... или ghp_..." autocomplete="off" />
-            <button type="button" class="btn" id="toggleShowGhTokenBtn" style="padding:6px 10px;">Показать</button>
+          <div id="cloudTokenFormRow" style="display:flex;gap:6px;flex-wrap:wrap;">
+            <input id="githubTokenInput" type="password" class="form-input" style="flex:1;min-width:180px;" placeholder="Ключ синхронизации (github_pat_...)" autocomplete="off" />
+            <button type="button" class="btn btn-primary" id="saveTokenAndSyncBtn">Подключить</button>
           </div>
-          <label style="display:flex;align-items:center;gap:8px;font-size:0.80rem;color:var(--color-ink);cursor:pointer;">
-            <input type="checkbox" id="githubAutoSyncCheck" checked />
-            <span>Автоматически сохранять все новые вина, фото и оценки в GitHub</span>
-          </label>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">
-            <button type="button" class="btn btn-primary" id="saveTokenAndSyncBtn">Подключить и синхронизировать</button>
-            <button type="button" class="btn" id="pushCloudNowBtn">Отправить локальные вина в GitHub</button>
-            <button type="button" class="btn" id="pullCloudNowBtn">Загрузить базу из GitHub</button>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:2px;">
-            <button type="button" class="btn" id="copyDeviceSyncLinkBtn" title="Скопировать персональную ссылку для быстрого подключения телефона в 1 касание">Скопировать ссылку для второго устройства</button>
-            <button type="button" class="btn" id="clearGithubTokenBtn" style="color:var(--color-crimson);">Отключить ключ</button>
-          </div>
-          <div class="cloud-sync-hint" style="font-size:0.74rem;">
-            Ссылку для второго устройства пересылайте только себе (например, в Избранное или через AirDrop): при открытии на телефоне она автоматически сохранит ключ и сразу отправит добавленные на телефоне бутылки в общую базу.
+          <div id="cloudConnectedRow" style="display:none;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" id="syncNowSmartBtn">Синхронизировать сейчас</button>
+            <button type="button" class="btn" id="copyDeviceSyncLinkBtn">Ссылка для второго устройства</button>
           </div>
         </div>
 
-        <div class="cloud-sync-sec">
-          <div class="cloud-sync-sec-title">2. Перенос и синхронизация вин из Vivino Ани и Артёма</div>
-          <div class="cloud-sync-hint">
-            Переносит совместные вина и оценки из профиля <b>Anna Zaigrina</b> (в поле <code>rating_anya</code> с пересчётом средней оценки пары) или <b>@artem.zaigrin</b> (в <code>rating_az</code>): по скриншотам ленты <i>Ratings</i> с телефона, по списку ссылок/названий, из CSV-выгрузки (<code>full_wine_list.csv</code>) или через GitHub Action.
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin-top:4px;">
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <label for="vivinoImportPersonSelect" style="font-size:0.76rem;font-weight:700;color:var(--color-ink-secondary);">Чей Vivino переносим</label>
-              <select id="vivinoImportPersonSelect" class="form-input" style="padding:6px 8px;">
-                <option value="anya" selected>Аня (Anna Zaigrina)</option>
-                <option value="az">Артём (@artem.zaigrin)</option>
+        <details class="cloud-advanced-details">
+          <summary>Дополнительно (CSV из Vivino, резервная копия, ключ)</summary>
+          <div class="cloud-sync-sec" style="margin-top:8px;gap:10px;display:flex;flex-direction:column;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <select id="vivinoImportPersonSelect" class="form-input" style="padding:5px 8px;width:auto;">
+                <option value="anya" selected>CSV Ани (Anna Zaigrina)</option>
+                <option value="az">CSV Артёма (@artem.zaigrin)</option>
               </select>
+              <label for="importVivinoCsvInput" class="btn" style="cursor:pointer;">Загрузить CSV из Vivino</label>
+              <input id="importVivinoCsvInput" type="file" accept=".csv,text/csv" style="display:none;" />
             </div>
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <label for="vivinoSharedSinceInput" style="font-size:0.76rem;font-weight:700;color:var(--color-ink-secondary);">Совместные с даты (опц.)</label>
-              <input id="vivinoSharedSinceInput" type="date" class="form-input num" style="padding:5px 8px;" />
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn" id="exportJsonBtn">Скачать копию базы</button>
+              <label for="importJsonFileInput" class="btn" style="cursor:pointer;">Восстановить из файла</label>
+              <input id="importJsonFileInput" class="form-input" type="file" accept=".json,application/json" style="display:none;" />
             </div>
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <label for="vivinoAnyaHandleInput" style="font-size:0.76rem;font-weight:700;color:var(--color-ink-secondary);">Ник / URL Ани в Vivino</label>
-              <input id="vivinoAnyaHandleInput" type="text" class="form-input" style="padding:5px 8px;" placeholder="anna.zaigrina или ссылка" />
-            </div>
-          </div>
-          <label style="display:flex;align-items:center;gap:8px;font-size:0.79rem;color:var(--color-ink);cursor:pointer;margin-top:2px;">
-            <input type="checkbox" id="vivinoSharedOnlyCheck" />
-            <span>Для новых бутылок переносить только совпадающие с датами дегустаций дневника (общие бутылки обновляются всегда)</span>
-          </label>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
-            <label for="importVivinoScreenshotsInput" class="btn btn-primary" style="cursor:pointer;" title="Выберите 1–6 скриншотов раздела Ratings (22 ratings) из мобильного приложения Vivino">
-              Скриншоты оценок Vivino
-            </label>
-            <input id="importVivinoScreenshotsInput" type="file" accept="image/*" multiple style="display:none;" />
-            <label for="importVivinoCsvInput" class="btn" style="cursor:pointer;">Импорт CSV из Vivino</label>
-            <input id="importVivinoCsvInput" type="file" accept=".csv,text/csv" style="display:none;" />
-            <button type="button" class="btn" id="triggerVivinoWorkflowBtn">Синхронизация на GitHub</button>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:5px;margin-top:4px;">
-            <label for="vivinoBatchPasteInput" style="font-size:0.76rem;font-weight:700;color:var(--color-ink-secondary);">
-              Или вставьте ссылки Vivino / строки списка вин с оценкой (по одной на строку):
-            </label>
-            <textarea id="vivinoBatchPasteInput" class="form-input" rows="3" placeholder="https://www.vivino.com/wines/159682524 4.6&#10;Pio Cesare Barbaresco 2021 — 4.5&#10;Tasca d'Almerita Chardonnay Vigna San Francesco 2023 4.7"></textarea>
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn" id="runVivinoBatchPasteBtn">Перенести список в дневник</button>
-              <span id="vivinoImportStatusLog" style="font-size:0.76rem;color:var(--color-ink-secondary);"></span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <label style="display:flex;align-items:center;gap:6px;font-size:0.78rem;color:var(--color-ink);cursor:pointer;">
+                <input type="checkbox" id="githubAutoSyncCheck" checked />
+                <span>Автосохранение в облако</span>
+              </label>
+              <button type="button" class="btn" id="pullCloudNowBtn" style="font-size:0.76rem;padding:4px 9px;">Загрузить из облака</button>
+              <button type="button" class="btn" id="pushCloudNowBtn" style="font-size:0.76rem;padding:4px 9px;">Отправить в облако</button>
+              <button type="button" class="btn" id="clearGithubTokenBtn" style="font-size:0.76rem;padding:4px 9px;color:var(--color-crimson);">Отключить ключ</button>
             </div>
           </div>
-        </div>
-
-        <div class="cloud-sync-sec">
-          <div class="cloud-sync-sec-title">3. Ручной перенос файлом JSON</div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn" id="exportJsonBtn">Скачать wines_data.json</button>
-            <label for="importJsonFileInput" class="btn" style="cursor:pointer;">Загрузить wines_data.json</label>
-            <input id="importJsonFileInput" type="file" accept=".json,application/json" style="display:none;" />
-          </div>
-        </div>
+        </details>
       </div>
     </div>
   </div>
@@ -3768,7 +3841,7 @@
   <div class="status-toast" id="statusToast" role="status" aria-live="polite"></div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="terroir_atlas_geojson.js?v=20261227a"></script>
+  <script src="terroir_atlas_geojson.js?v=20261227b"></script>
   <script src="vendor/jsQR.min.js"></script>
   <script src="vendor/zxing.min.js"></script>
   <script src="vendor/tesseract.min.js"></script>
@@ -3922,6 +3995,7 @@
             if (!wObj) return true;
             const wid = Number(wObj.id);
             if (fresh.deletedCanonicalIds.includes(wid)) return true;
+            if (wObj.vintage_id && fresh.deletedVintageIds.map(Number).includes(Number(wObj.vintage_id))) return true;
             const delTs = Number(fresh.deletedWineIds[String(wid)] || 0);
             if (delTs > 0 && delTs >= Number(wObj._updatedAt || 0)) return true;
             return false;
@@ -3961,7 +4035,7 @@
     }
 
     let atlasData = loadAtlasState();
-    let selectedWineId = (atlasData.wines && atlasData.wines[0] && atlasData.wines[0].id) || 19;
+    let selectedWineId = (atlasData.wines && atlasData.wines[0] && atlasData.wines[0].id) || 17;
     let activeTierFilter = "all";
     let activeStyleFilter = "all";
     let searchQuery = "";
@@ -3989,9 +4063,13 @@
         if (!atlasData.wines.some(w => w.id === selectedWineId) && atlasData.wines[0]) {
           selectedWineId = atlasData.wines[0].id;
         }
-        if (typeof updateHeaderSummary === "function") updateHeaderSummary();
-        if (typeof buildDynamicRegionPills === "function") buildDynamicRegionPills();
-        if (typeof selectWine === "function") selectWine(selectedWineId, false);
+        if (typeof refreshAllViewsAfterCloudMerge === "function") {
+          refreshAllViewsAfterCloudMerge();
+        } else {
+          if (typeof updateHeaderSummary === "function") updateHeaderSummary();
+          if (typeof buildDynamicRegionPills === "function") buildDynamicRegionPills();
+          if (typeof selectWine === "function") selectWine(selectedWineId, false);
+        }
         if (wasEmptyBoot && typeof map !== "undefined" && map) {
           const bw = atlasData.wines.find(w => w.id === selectedWineId) || atlasData.wines[0];
           if (bw && bw.lat && bw.lon) map.setView([bw.lat, bw.lon], 11);
@@ -7030,15 +7108,21 @@
       if (!INITIAL_DATA.wines || INITIAL_DATA.wines.length === 0) {
         await ensureCanonicalWinesLoadedAsync();
       }
-      const idsToRestore = Array.isArray(atlasData.deletedCanonicalIds) ? [...atlasData.deletedCanonicalIds] : [];
-      atlasData.deletedCanonicalIds = [];
+      const serverDeletedSet = new Set(
+        Array.isArray(INITIAL_DATA?.account?.deleted_canonical_ids)
+          ? INITIAL_DATA.account.deleted_canonical_ids.map(Number)
+          : []
+      );
+      const idsToRestore = Array.isArray(atlasData.deletedCanonicalIds)
+        ? atlasData.deletedCanonicalIds.filter(cid => !serverDeletedSet.has(Number(cid)))
+        : [];
+      atlasData.deletedCanonicalIds = [...serverDeletedSet];
       if (atlasData.deletedWineIds && typeof atlasData.deletedWineIds === "object") {
         idsToRestore.forEach(cid => { delete atlasData.deletedWineIds[String(cid)]; });
-        for (let cid = 1; cid <= 19; cid++) delete atlasData.deletedWineIds[String(cid)];
       }
       let restoredCount = 0;
       (INITIAL_DATA.wines || []).forEach(cw => {
-        if (Number(cw.id) <= 19 && !atlasData.wines.some(w => Number(w.id) === Number(cw.id))) {
+        if (!serverDeletedSet.has(Number(cw.id)) && Number(cw.id) <= 18 && !atlasData.wines.some(w => Number(w.id) === Number(cw.id))) {
           const copy = structuredClone(cw);
           if (typeof enrichWineMetadata === "function") enrichWineMetadata(copy);
           syncWinePairRating(copy);
@@ -7827,26 +7911,36 @@
           btnLabel.textContent = "Облако";
         }
       }
+      const tokenFormRow = document.getElementById("cloudTokenFormRow");
+      const connectedRow = document.getElementById("cloudConnectedRow");
+      const setupHint = document.getElementById("cloudSetupHint");
+      if (tokenFormRow) tokenFormRow.style.display = token ? "none" : "flex";
+      if (connectedRow) connectedRow.style.display = token ? "flex" : "none";
+      if (setupHint) {
+        setupHint.textContent = token
+          ? "Автоматическая синхронизация подключена: новые бутылки и оценки сохраняются между устройствами."
+          : "Чтобы новые вина с телефона сразу появлялись и на компьютере, один раз вставьте ключ синхронизации (или откройте на телефоне ссылку со второго устройства).";
+      }
       if (titleEl && detailEl) {
         if (statusOverride === "syncing" || cloudSyncInFlight) {
-          titleEl.textContent = "Идёт обмен данными с GitHub...";
-          detailEl.textContent = `Репозиторий ${GITHUB_REPO_SLUG} · всего бутылок в дневнике: ${(atlasData.wines || []).length}`;
+          titleEl.textContent = "Идёт синхронизация...";
+          detailEl.textContent = `В дневнике: ${(atlasData.wines || []).length} вин`;
         } else if (meta.lastError) {
-          titleEl.textContent = "Ошибка облачной синхронизации";
+          titleEl.textContent = "Не удалось синхронизировать";
           detailEl.textContent = meta.lastError;
         } else if (token) {
           const syncTimeStr = meta.lastSyncedAt
-            ? `Последняя синхронизация: ${new Date(meta.lastSyncedAt).toLocaleString("ru-RU")}.`
-            : "Ключ подключён.";
+            ? `Обновлено: ${new Date(meta.lastSyncedAt).toLocaleString("ru-RU")}.`
+            : "Устройство подключено.";
           titleEl.textContent = (meta.dirty || unsyncedCount > 0)
-            ? "Подключено к GitHub (есть неотправленные локальные изменения)"
-            : "Синхронизировано с GitHub (единая база на всех устройствах)";
+            ? "Есть неотправленные изменения"
+            : "Синхронизация включена";
           detailEl.textContent = `${syncTimeStr} Записей в дневнике: ${(atlasData.wines || []).length}.`;
         } else {
-          titleEl.textContent = unsyncedCount > 0
-            ? `Локальный режим: ${unsyncedCount} новых бутылок пока хранятся только в этом браузере`
-            : "Локальный режим (чтение из общей базы, запись только в этот браузер)";
-          detailEl.textContent = "Введите GitHub Token ниже (достаточно один раз), чтобы все добавленные бутылки, фото и правки автоматически сохранялись в общий wines_data.json и открывались на телефоне и ноутбуке.";
+          titleEl.textContent = "Сохраняется на этом устройстве";
+          detailEl.textContent = unsyncedCount > 0
+            ? `В дневнике ${(atlasData.wines || []).length} вин (локально добавлено: ${unsyncedCount}).`
+            : `В дневнике ${(atlasData.wines || []).length} вин.`;
         }
       }
     }
@@ -8534,33 +8628,283 @@
       return out;
     }
 
-    async function handleVivinoBatchPasteImport() {
-      const inp = document.getElementById("vivinoBatchPasteInput");
-      const logEl = document.getElementById("vivinoImportStatusLog");
-      const raw = (inp?.value || "").trim();
-      if (!raw) {
-        showToast("Вставьте ссылки или строки вин с оценками");
+    // =========================================================================
+    // SIMPLE 1-SCREEN ANYA VIVINO SHARED WINES PICKER (Screenshots + Live Search + Checklist)
+    // =========================================================================
+    let anyaCandidateItems = [];
+
+    function extractVivinoCardsFromOcrText(rawTxt) {
+      // Parses both Vivino iOS Ratings layouts:
+      // Layout A (Profile -> Ratings): "Anna Zaigrina rated a wine" -> score badge "4.5" -> Winery -> Wine + Year -> Region
+      // Layout B (Compact list): Winery -> Wine + Year -> "★ 4.5" (ignoring community averages like "4.1 (320)" or "320 ratings")
+      const rawLines = String(rawTxt || "")
+        .split(/\r?\n/)
+        .map(l => l.replace(/\s+/g, " ").trim())
+        .filter(Boolean);
+
+      const cards = [];
+      let currentTitleParts = [];
+      let currentScore = null;
+
+      const flushCard = () => {
+        const cleanParts = currentTitleParts
+          .map(p => p.replace(/^[\d.)\-–—•*★]+\s*/, "").trim())
+          .filter(p => p.length >= 3);
+        if (cleanParts.length > 0) {
+          const joined = cleanParts.slice(0, 3).join(" ").replace(/\s{2,}/g, " ").trim();
+          if (joined.length >= 4) {
+            cards.push({ queryText: joined, rating: currentScore });
+          }
+        }
+        currentTitleParts = [];
+        currentScore = null;
+      };
+
+      const uiChromeRe = /^(?:ratings|\d[\d,.]*\s*(?:ratings?|reviews?|оценок)|taste\s+profile|sort\s+by\b.*|filter\b.*|recent|highest\s+rated|unfollow|follow|following|followers|add\s+a\s+note\b.*|show\s+more|view\s+all|\d{1,2}:\d{2})$/i;
+      const dateNoiseRe = /^(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\s+\d{1,2}(?:,?\s*\d{4})?$|^\d+\s+(?:sec|min|hour|day|week|month|year)s?\s+ago$/i;
+      const cardHeaderRe = /\b(?:rated\s+a\s+wine|you\s+rated|оценил[аи]?\s+вино)\b/i;
+
+      for (const ln of rawLines) {
+        if (uiChromeRe.test(ln) || dateNoiseRe.test(ln)) continue;
+        if (/\b(?:rank\s+in\s+[a-z]{2}|tried\s+\d+\s+of\s+\d+\s+styles|mutuals)\b/i.test(ln)) continue;
+
+        if (cardHeaderRe.test(ln)) {
+          flushCard();
+          const hdrScoreM = ln.match(/\b([1-4][.,]\d|5[.,]0)\b/);
+          if (hdrScoreM) currentScore = parseFloat(hdrScoreM[1].replace(",", "."));
+          continue;
+        }
+
+        // Ignore pure community average lines like "4.1 (342)", "4.2 (1,280 ratings)", "(1,280 ratings)", or "4.2 · 1,240 ratings"
+        if (/^(?:[1-5][.,]\d\s*)?(?:\(\s*[\d,.]+(?:\s*(?:ratings?|reviews?|оценок))?\s*\)|[·•]?\s*[\d,.]+\s*(?:ratings?|reviews?|оценок))$/i.test(ln)) {
+          continue;
+        }
+
+        // Standalone personal rating badge ("4.5", "★ 4.5", "4,0")
+        const pureScoreM = ln.match(/^[★*●]?\s*([1-4][.,]\d|5[.,]0|[1-5]\.0)\s*[★*]?$/);
+        if (pureScoreM) {
+          const val = parseFloat(pureScoreM[1].replace(",", "."));
+          if (currentTitleParts.length > 0 && currentScore === null) {
+            currentScore = val;
+            flushCard();
+          } else {
+            if (currentTitleParts.length > 0) flushCard();
+            currentScore = val;
+          }
+          continue;
+        }
+
+        // Inline title + personal score (not followed by "(320)" community count)
+        const inlineScoreM = ln.match(/^(.{5,95}?)\s+[★*—\-:]+\s*([1-4][.,]\d|5[.,]0)(?!\s*\()\s*[★*]?$/);
+        if (inlineScoreM) {
+          currentTitleParts.push(inlineScoreM[1].trim());
+          currentScore = parseFloat(inlineScoreM[2].replace(",", "."));
+          flushCard();
+          continue;
+        }
+
+        // Strip trailing community average if OCR merged it onto a wine line
+        const cleanedLine = ln
+          .replace(/\b[1-5][.,]\d\s*\(\s*[\d,.]+(?:\s*(?:ratings?|reviews?|оценок))?\s*\)/gi, " ")
+          .replace(/\(\s*[\d,.]+\s*(?:ratings?|reviews?|оценок)\s*\)/gi, " ")
+          .replace(/\banna\s+zaigrina\b/gi, " ")
+          .replace(/\s{2,}/g, " ")
+          .trim();
+
+        if (/[A-Za-zА-Яа-яЁё]{3,}/.test(cleanedLine)) {
+          currentTitleParts.push(cleanedLine);
+          if (currentTitleParts.length >= 3 && currentScore !== null) {
+            flushCard();
+          }
+        }
+      }
+      flushCard();
+      return cards;
+    }
+
+    async function buildAnyaCandidateFromRawItem(item) {
+      let producer = String(item.producer || "").trim();
+      let name = String(item.name || "").trim();
+      let vintage = String(item.vintage || "").trim();
+      if (!vintage || vintage === "0" || /^u\.?v\.?$/i.test(vintage)) vintage = "N.V.";
+      let wineId = item.wine_id ? Number(item.wine_id) : null;
+      let vintageId = item.vintage_id ? Number(item.vintage_id) : null;
+      let link = String(item.vivino_url || "").trim();
+      const rawQuery = String(item.query || `${producer} ${name}`).replace(/\s+/g, " ").trim();
+
+      let algHit = item.algHit || null;
+      if (!algHit && link && /vivino\.com/i.test(link)) {
+        algHit = await resolveVivinoUrlToHit(link, rawQuery);
+      }
+      if (!algHit && (wineId || rawQuery.length >= 3)) {
+        if (wineId) {
+          algHit = await fetchVivinoAlgoliaWineById(wineId, vintageId, vintage !== "N.V." ? vintage : null);
+        }
+        if (!algHit) {
+          const qHits = await queryVivinoAlgoliaCatalog(rawQuery, 4, vintageId, vintage !== "N.V." ? vintage : null);
+          algHit = qHits[0] || null;
+        }
+      }
+
+      let regionStr = "";
+      let countryStr = "";
+      let vivAvg = null;
+      let imgUrl = "";
+      if (algHit) {
+        wineId = wineId || algHit.wineId;
+        vintageId = vintageId || algHit.vintageId;
+        producer = algHit.wineryName || producer;
+        name = algHit.wineName || name;
+        if (vintage === "N.V." && algHit.year && /^\d{4}$/.test(String(algHit.year))) vintage = String(algHit.year);
+        regionStr = algHit.regionName || "";
+        countryStr = algHit.countryRu || "";
+        vivAvg = algHit.ratingAvg ? Number(algHit.ratingAvg) : null;
+        link = link || algHit.vivinoUrl || "";
+        imgUrl = algHit.imageUrl || "";
+      }
+      if ((!producer || !name) && rawQuery) {
+        const sp = splitProducerAndCuvee(rawQuery);
+        if (!producer) producer = sp.producer || rawQuery;
+        if (!name) name = sp.name || rawQuery;
+      }
+      if (!producer && !name) return null;
+
+      const probe = { id: 99999, wine_id: wineId, vintage_id: vintageId, producer: producer || name, name: name || producer, vintage };
+      const existingMatch = (atlasData.wines || []).find(ex =>
+        isSameWineIdentity(ex, probe) ||
+        (wineId && ex.wine_id && Number(ex.wine_id) === Number(wineId) && String(ex.vintage || "N.V.") === vintage)
+      );
+
+      const rawRating = item.rating !== undefined && item.rating !== null && String(item.rating).trim() !== ""
+        ? parseFloat(String(item.rating).replace(",", "."))
+        : (existingMatch && existingMatch.rating_anya ? Number(existingMatch.rating_anya) : NaN);
+      const rating = (Number.isFinite(rawRating) && rawRating >= 1 && rawRating <= 5) ? +rawRating.toFixed(1) : null;
+
+      return {
+        key: `${vintageId || ""}:${wineId || ""}:${(producer + " " + name).toLowerCase()}:${vintage}`,
+        checked: true,
+        alreadyInDiary: Boolean(existingMatch),
+        existingAzScore: existingMatch ? existingMatch.rating_az : null,
+        producer: producer || name,
+        name: name || producer,
+        vintage,
+        rating,
+        wine_id: wineId,
+        vintage_id: vintageId,
+        region: regionStr || (existingMatch ? existingMatch.commune : ""),
+        country: countryStr || (existingMatch ? existingMatch.country : ""),
+        vivino_avg: vivAvg || (existingMatch ? existingMatch.vivino_avg : null),
+        vivino_url: link,
+        image_url: imgUrl || (existingMatch ? existingMatch.bottle_studio : "img/labels/bottle_17.png")
+      };
+    }
+
+    function mergeIntoAnyaCandidates(newCands) {
+      for (const c of (newCands || [])) {
+        if (!c) continue;
+        const dup = anyaCandidateItems.find(ex =>
+          ex.key === c.key ||
+          (ex.wine_id && c.wine_id && Number(ex.wine_id) === Number(c.wine_id) && ex.vintage === c.vintage)
+        );
+        if (dup) {
+          if (c.rating !== null && dup.rating === null) dup.rating = c.rating;
+          dup.checked = true;
+        } else {
+          anyaCandidateItems.push(c);
+        }
+      }
+      renderAnyaCandidatesUI();
+    }
+
+    function renderAnyaCandidatesUI() {
+      const sec = document.getElementById("anyaCandidatesSection");
+      const listEl = document.getElementById("anyaCandidatesList");
+      const commitBtn = document.getElementById("commitAnyaCandidatesBtn");
+      if (!sec || !listEl || !commitBtn) return;
+
+      if (anyaCandidateItems.length === 0) {
+        sec.style.display = "none";
+        listEl.innerHTML = "";
         return;
       }
+      sec.style.display = "flex";
+      const selectedCount = anyaCandidateItems.filter(c => c.checked).length;
+      commitBtn.disabled = selectedCount === 0;
+      commitBtn.textContent = selectedCount > 0
+        ? `Добавить выбранные в дневник (${selectedCount})`
+        : "Выберите хотя бы одно вино";
+
+      listEl.innerHTML = anyaCandidateItems.map((c, idx) => {
+        const badgeHtml = c.alreadyInDiary
+          ? `<span style="font-size:0.70rem;font-weight:700;color:var(--color-verdigris);background:rgba(79,104,44,0.12);padding:1px 6px;border-radius:4px;">Уже в дневнике${c.existingAzScore ? ` · Артём ${Number(c.existingAzScore).toFixed(1)}` : ""}</span>`
+          : `<span style="font-size:0.70rem;font-weight:600;color:var(--color-prussian-deep);background:rgba(41,63,77,0.10);padding:1px 6px;border-radius:4px;">Новое</span>`;
+        const thumbSrc = formatPhotoSrc(c.image_url);
+        const scoreVal = c.rating !== null && c.rating !== undefined ? c.rating : "";
+        return `
+          <div class="anya-cand-row ${c.checked ? "" : "unchecked"}" data-cand-idx="${idx}">
+            <input type="checkbox" data-cand-check="${idx}" ${c.checked ? "checked" : ""} style="width:19px;height:19px;accent-color:var(--color-crimson);cursor:pointer;" aria-label="Пили вместе" />
+            <img src="${escapeAttr(thumbSrc)}" alt="" class="anya-cand-thumb" loading="lazy" />
+            <div style="min-width:0;display:flex;flex-direction:column;gap:2px;">
+              <div style="font-size:0.82rem;font-weight:700;color:var(--color-ink);line-height:1.25;">${escapeHtml(c.producer)}</div>
+              <div style="font-size:0.78rem;color:var(--color-ink-secondary);line-height:1.25;">${escapeHtml(c.name)}</div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;">
+                <input type="text" class="form-input num" data-cand-year="${idx}" value="${escapeAttr(c.vintage)}" style="width:54px;padding:2px 5px;font-size:0.75rem;" aria-label="Год" />
+                ${badgeHtml}
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+              <label style="font-size:0.70rem;font-weight:700;color:var(--color-ink-secondary);">Оценка Ани</label>
+              <input type="number" class="form-input num" data-cand-rating="${idx}" step="0.1" min="1" max="5" placeholder="4.5" value="${escapeAttr(scoreVal)}" style="width:62px;padding:4px 6px;text-align:center;font-weight:700;" />
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      listEl.querySelectorAll("[data-cand-check]").forEach(el => {
+        el.addEventListener("change", e => {
+          const i = Number(e.target.getAttribute("data-cand-check"));
+          if (anyaCandidateItems[i]) {
+            anyaCandidateItems[i].checked = Boolean(e.target.checked);
+            renderAnyaCandidatesUI();
+          }
+        });
+      });
+      listEl.querySelectorAll("[data-cand-year]").forEach(el => {
+        el.addEventListener("change", e => {
+          const i = Number(e.target.getAttribute("data-cand-year"));
+          if (anyaCandidateItems[i]) anyaCandidateItems[i].vintage = e.target.value.trim() || "N.V.";
+        });
+      });
+      listEl.querySelectorAll("[data-cand-rating]").forEach(el => {
+        el.addEventListener("input", e => {
+          const i = Number(e.target.getAttribute("data-cand-rating"));
+          if (!anyaCandidateItems[i]) return;
+          const v = parseFloat(String(e.target.value || "").replace(",", "."));
+          anyaCandidateItems[i].rating = (Number.isFinite(v) && v >= 1 && v <= 5) ? +v.toFixed(2) : null;
+        });
+      });
+    }
+
+    async function commitSelectedAnyaCandidates() {
+      const chosen = anyaCandidateItems.filter(c => c.checked);
+      if (chosen.length === 0) {
+        showToast("Отметьте хотя бы одно вино");
+        return;
+      }
+      const logEl = document.getElementById("vivinoImportStatusLog");
       try {
-        const settings = getVivinoImportSettingsFromModal();
-        const items = parseBatchVivinoLinesToItems(raw);
-        if (items.length === 0) {
-          showToast("Не найдено строк с названиями или ссылками Vivino");
-          return;
-        }
-        if (logEl) logEl.textContent = `Проверяем ${items.length} поз. в каталоге Vivino...`;
-        const { addedCount, mergedCount } = await upsertVivinoItemsForPerson(items, settings);
-        const whoLbl = settings.person === "anya" ? "Ани" : "Артёма";
+        const { addedCount, mergedCount } = await upsertVivinoItemsForPerson(chosen, { person: "anya" });
         saveAtlasState({ immediateCloud: true });
         refreshAllViewsAfterCloudMerge();
-        if (inp && (addedCount > 0 || mergedCount > 0)) inp.value = "";
-        const msg = `Vivino ${whoLbl}: добавлено ${addedCount}, обновлено общих ${mergedCount}`;
+        anyaCandidateItems = [];
+        renderAnyaCandidatesUI();
+        const msg = `Сохранено: новых вин ${addedCount}, обновлено общих ${mergedCount}`;
         if (logEl) logEl.textContent = msg;
+        document.getElementById("anyaVivinoModal")?.classList.remove("open");
         showToast(msg);
       } catch (err) {
-        if (logEl) logEl.textContent = `Ошибка импорта: ${err.message}`;
-        showToast(`Ошибка импорта: ${err.message}`);
+        if (logEl) logEl.textContent = `Ошибка сохранения: ${err.message}`;
+        showToast(`Ошибка сохранения: ${err.message}`);
       }
     }
 
@@ -8568,45 +8912,23 @@
       const files = Array.from(fileList || []).filter(Boolean);
       if (files.length === 0) return;
       const logEl = document.getElementById("vivinoImportStatusLog");
-      const settings = getVivinoImportSettingsFromModal();
       if (!window.Tesseract) {
-        showToast("Модуль OCR не загружен");
+        showToast("Модуль распознавания текста не загружен");
         return;
       }
       let worker = null;
-      const extractedLines = [];
+      const rawCards = [];
       try {
         worker = await window.Tesseract.createWorker("rus+eng");
         await worker.setParameters({ tessedit_pageseg_mode: "6" });
         for (let i = 0; i < files.length; i++) {
-          if (logEl) logEl.textContent = `Читаем скриншот Vivino ${i + 1} из ${files.length}...`;
+          if (logEl) logEl.textContent = `Читаем скриншот ${i + 1} из ${files.length}...`;
           const down = await downscaleImageFileToDataUrl(files[i], 1280, 0.88);
           if (!down || !down.dataUrl) continue;
           try {
             const rec = await worker.recognize(down.dataUrl);
-            const rawTxt = String(rec?.data?.text || "");
-            const lines = rawTxt.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-            // Pair wine title lines with nearby rating numbers (e.g. "4.5" / "4,0" in Vivino Ratings feed)
-            let pendingTitleParts = [];
-            for (const ln of lines) {
-              if (/^(ratings|\d+\s+ratings|rated|you\s+rated|taste\s+profile|sort\s+by|filter|\d{1,2}:\d{2})$/i.test(ln)) continue;
-              const pureScoreM = ln.match(/^★?\s*([1-4][.,]\d|5[.,]0)\s*★?$/);
-              if (pureScoreM && pendingTitleParts.length > 0) {
-                extractedLines.push(`${pendingTitleParts.slice(-2).join(" ")} — ${pureScoreM[1]}`);
-                pendingTitleParts = [];
-                continue;
-              }
-              const inlineScoreM = ln.match(/^(.{6,90}?)\s+★?\s*([1-4][.,]\d|5[.,]0)\b/);
-              if (inlineScoreM) {
-                const combined = [...pendingTitleParts.slice(-1), inlineScoreM[1]].join(" ").trim();
-                extractedLines.push(`${combined} — ${inlineScoreM[2]}`);
-                pendingTitleParts = [];
-                continue;
-              }
-              if (/[A-Za-zА-Яа-яЁё]{3,}/.test(ln) && !/\b(followers|following|rank\s+in|reviews?|ago|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i.test(ln)) {
-                pendingTitleParts.push(ln);
-              }
-            }
+            const cards = extractVivinoCardsFromOcrText(rec?.data?.text || "");
+            rawCards.push(...cards);
           } finally {
             if (down.imgEl) {
               down.imgEl.onload = null;
@@ -8621,32 +8943,137 @@
         }
       }
 
-      const items = parseBatchVivinoLinesToItems(extractedLines.join("\n"));
-      if (items.length === 0) {
-        if (logEl) logEl.textContent = "Не удалось выделить карточки со скриншотов — вставьте названия в поле выше";
-        showToast("Со скриншотов не распознаны строки с оценками");
+      if (rawCards.length === 0) {
+        if (logEl) logEl.textContent = "На скриншоте не найден список вин — воспользуйтесь строкой поиска выше";
+        showToast("Откройте экран со списком оценок (Ratings) или найдите вино по названию");
         return;
       }
-      if (logEl) logEl.textContent = `Распознано карточек: ${items.length}. Ищем в каталоге Vivino...`;
-      const { addedCount, mergedCount } = await upsertVivinoItemsForPerson(items, settings);
-      const whoLbl = settings.person === "anya" ? "Ани" : "Артёма";
-      saveAtlasState({ immediateCloud: true });
-      refreshAllViewsAfterCloudMerge();
-      const msg = `Со скриншотов Vivino ${whoLbl}: добавлено ${addedCount}, обновлено общих ${mergedCount}`;
-      if (logEl) logEl.textContent = msg;
-      showToast(msg);
+
+      if (logEl) logEl.textContent = `Найдено позиций: ${rawCards.length}. Подгружаем карточки из Vivino...`;
+      const built = [];
+      for (const c of rawCards) {
+        const parsedLine = parseBatchVivinoLinesToItems(
+          c.rating !== null ? `${c.queryText} — ${c.rating}` : c.queryText
+        );
+        for (const item of parsedLine) {
+          const cand = await buildAnyaCandidateFromRawItem(item);
+          if (cand) built.push(cand);
+        }
+      }
+      mergeIntoAnyaCandidates(built);
+      if (logEl) {
+        logEl.textContent = built.length > 0
+          ? `Готово: проверьте список ниже и снимите галочки с вин, которые пили не вместе`
+          : "Не удалось сопоставить карточки в Vivino — введите название в поиск выше";
+      }
     }
 
-    // Wire up Cloud Sync Modal & Actions
+    async function runAnyaQuickSearchOrPaste(rawInput) {
+      const q = String(rawInput || "").trim();
+      const box = document.getElementById("anyaQuickSearchResults");
+      const logEl = document.getElementById("vivinoImportStatusLog");
+      if (!q || q.length < 3) {
+        if (box) { box.innerHTML = ""; box.classList.remove("visible"); }
+        return;
+      }
+      // If user pasted a Vivino URL or a line with an explicit score (e.g. "Barbaresco 2021 4.6"), add directly to checklist
+      if (/vivino\.com\//i.test(q) || /\n/.test(q) || /\s+[—\-:]\s*[1-5](?:[.,]\d)?$/.test(q)) {
+        if (box) { box.innerHTML = ""; box.classList.remove("visible"); }
+        if (logEl) logEl.textContent = "Ищем в каталоге Vivino...";
+        const items = parseBatchVivinoLinesToItems(q);
+        const built = [];
+        for (const it of items) {
+          const cand = await buildAnyaCandidateFromRawItem(it);
+          if (cand) built.push(cand);
+        }
+        mergeIntoAnyaCandidates(built);
+        const inp = document.getElementById("anyaQuickWineSearchInput");
+        if (inp && built.length > 0) inp.value = "";
+        if (logEl) logEl.textContent = built.length > 0 ? "Добавлено в список выбора ниже" : "Вино не найдено в Vivino";
+        return;
+      }
+
+      const yearM = q.match(/\b(19[5-9]\d|20[0-2]\d)\b/);
+      const yearHint = yearM ? yearM[1] : null;
+      const cleanQ = q.replace(/\b(19[5-9]\d|20[0-2]\d)\b/g, " ").replace(/\s{2,}/g, " ").trim();
+      const hits = await queryVivinoAlgoliaCatalog(cleanQ || q, 6, null, yearHint);
+      if (!box) return;
+      const curInputVal = String(document.getElementById("anyaQuickWineSearchInput")?.value || "").trim();
+      if (curInputVal !== q) return;
+      if (!hits || hits.length === 0) {
+        box.innerHTML = `<div style="font-size:0.78rem;color:var(--color-ink-secondary);padding:6px;">Ничего не найдено в Vivino</div>`;
+        box.classList.add("visible");
+        return;
+      }
+      box.innerHTML = hits.map((h, i) => `
+        <button type="button" class="anya-quick-item" data-anya-hit-idx="${i}">
+          <div style="min-width:0;">
+            <div style="font-size:0.81rem;font-weight:700;">${escapeHtml(h.wineryName || "")} · ${escapeHtml(h.wineName || "")}</div>
+            <div style="font-size:0.74rem;color:var(--color-ink-secondary);">${escapeHtml(h.countryRu || "")}${h.regionName ? ` · ${escapeHtml(h.regionName)}` : ""}${yearHint ? ` · ${yearHint}` : ""}</div>
+          </div>
+          <span style="font-size:0.76rem;font-weight:700;color:var(--color-crimson);white-space:nowrap;">+ В список</span>
+        </button>
+      `).join("");
+      box.classList.add("visible");
+      box.querySelectorAll("[data-anya-hit-idx]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const hit = hits[Number(btn.getAttribute("data-anya-hit-idx"))];
+          if (!hit) return;
+          const cand = await buildAnyaCandidateFromRawItem({
+            producer: hit.wineryName,
+            name: hit.wineName,
+            vintage: yearHint || hit.year || "N.V.",
+            wine_id: hit.wineId,
+            vintage_id: hit.vintageId,
+            algHit: hit
+          });
+          if (cand) mergeIntoAnyaCandidates([cand]);
+          box.innerHTML = "";
+          box.classList.remove("visible");
+          const inp = document.getElementById("anyaQuickWineSearchInput");
+          if (inp) inp.value = "";
+        });
+      });
+    }
+
+    // Wire up Anya Vivino Picker Modal & Minimalist Cloud Sync Modal
+    const anyaVivinoModalEl = document.getElementById("anyaVivinoModal");
+    const openAnyaModal = () => {
+      document.getElementById("addBottleDrawer")?.classList.remove("open");
+      anyaVivinoModalEl?.classList.add("open");
+    };
+    document.getElementById("openAnyaImportBtn")?.addEventListener("click", openAnyaModal);
+    document.getElementById("openAnyaImportFromDrawerBtn")?.addEventListener("click", openAnyaModal);
+    document.getElementById("closeAnyaVivinoModalBtn")?.addEventListener("click", () => {
+      anyaVivinoModalEl?.classList.remove("open");
+    });
+    anyaVivinoModalEl?.addEventListener("click", e => {
+      if (e.target === anyaVivinoModalEl) anyaVivinoModalEl.classList.remove("open");
+    });
+    document.getElementById("clearAnyaCandidatesBtn")?.addEventListener("click", () => {
+      anyaCandidateItems = [];
+      renderAnyaCandidatesUI();
+      const logEl = document.getElementById("vivinoImportStatusLog");
+      if (logEl) logEl.textContent = "";
+    });
+    document.getElementById("commitAnyaCandidatesBtn")?.addEventListener("click", () => {
+      commitSelectedAnyaCandidates();
+    });
+    let anyaSearchTimer = null;
+    document.getElementById("anyaQuickWineSearchInput")?.addEventListener("input", e => {
+      clearTimeout(anyaSearchTimer);
+      const val = e.target.value;
+      anyaSearchTimer = setTimeout(() => runAnyaQuickSearchOrPaste(val), 280);
+    });
+    document.getElementById("anyaQuickSearchBtn")?.addEventListener("click", () => {
+      clearTimeout(anyaSearchTimer);
+      runAnyaQuickSearchOrPaste(document.getElementById("anyaQuickWineSearchInput")?.value || "");
+    });
+
     const cloudSyncModalEl = document.getElementById("cloudSyncModal");
     document.getElementById("cloudSyncBtn")?.addEventListener("click", () => {
       const tokInp = document.getElementById("githubTokenInput");
       if (tokInp) tokInp.value = getSavedGitHubToken();
-      const partner = atlasData?.account?.partner_account || {};
-      const handleInp = document.getElementById("vivinoAnyaHandleInput");
-      if (handleInp && partner.handle && !handleInp.value) handleInp.value = partner.handle;
-      const sinceInp = document.getElementById("vivinoSharedSinceInput");
-      if (sinceInp && partner.shared_since && !sinceInp.value) sinceInp.value = partner.shared_since;
       updateCloudSyncUI();
       cloudSyncModalEl.classList.add("open");
     });
@@ -8656,20 +9083,13 @@
     cloudSyncModalEl?.addEventListener("click", e => {
       if (e.target === cloudSyncModalEl) cloudSyncModalEl.classList.remove("open");
     });
-    document.getElementById("toggleShowGhTokenBtn")?.addEventListener("click", e => {
-      const inp = document.getElementById("githubTokenInput");
-      if (!inp) return;
-      const isPwd = inp.type === "password";
-      inp.type = isPwd ? "text" : "password";
-      e.currentTarget.textContent = isPwd ? "Скрыть" : "Показать";
-    });
     document.getElementById("githubAutoSyncCheck")?.addEventListener("change", e => {
       saveCloudSyncMeta({ autoSync: Boolean(e.target.checked) });
     });
     document.getElementById("saveTokenAndSyncBtn")?.addEventListener("click", async () => {
       const rawTok = (document.getElementById("githubTokenInput")?.value || "").trim();
       if (!rawTok) {
-        showToast("Вставьте GitHub Token в поле ввода");
+        showToast("Вставьте ключ синхронизации");
         return;
       }
       try {
@@ -8679,8 +9099,16 @@
         saveCloudSyncMeta({ lastError: "" });
         await pushAtlasStateToGitHub({ interactive: true });
       } catch (err) {
-        saveCloudSyncMeta({ lastError: `Токен не подошёл к ${GITHUB_REPO_SLUG}: ${err.message}` });
-        showToast(`Ошибка проверки токена: ${err.message}`);
+        saveCloudSyncMeta({ lastError: `Ключ не подошёл: ${err.message}` });
+        updateCloudSyncUI();
+        showToast(`Ошибка проверки ключа: ${err.message}`);
+      }
+    });
+    document.getElementById("syncNowSmartBtn")?.addEventListener("click", async () => {
+      if (getSavedGitHubToken()) {
+        await pushAtlasStateToGitHub({ interactive: true });
+      } else {
+        await pullLatestCatalogFromCloud({ interactive: true });
       }
     });
     document.getElementById("pushCloudNowBtn")?.addEventListener("click", () => {
@@ -8692,13 +9120,13 @@
     document.getElementById("copyDeviceSyncLinkBtn")?.addEventListener("click", async () => {
       const tok = (document.getElementById("githubTokenInput")?.value || getSavedGitHubToken()).trim();
       if (!tok) {
-        showToast("Сначала введите и сохраните GitHub Token");
+        showToast("Сначала подключите ключ синхронизации");
         return;
       }
       const pairUrl = `${window.location.origin}${window.location.pathname}#gh_token=${encodeURIComponent(tok)}`;
       try {
         await navigator.clipboard.writeText(pairUrl);
-        showToast("Ссылка для подключения второго устройства скопирована");
+        showToast("Ссылка для второго устройства скопирована");
       } catch (_) {
         window.prompt("Скопируйте ссылку для открытия на втором устройстве:", pairUrl);
       }
@@ -8708,30 +9136,8 @@
       const inp = document.getElementById("githubTokenInput");
       if (inp) inp.value = "";
       saveCloudSyncMeta({ lastError: "" });
-      showToast("GitHub Token удалён из этого браузера");
-    });
-    document.getElementById("triggerVivinoWorkflowBtn")?.addEventListener("click", async () => {
-      const tok = getSavedGitHubToken();
-      if (!tok) {
-        showToast("Для запуска воркфлоу подключите GitHub Token выше");
-        return;
-      }
-      const settings = getVivinoImportSettingsFromModal();
-      saveAtlasState({ skipCloud: true });
-      try {
-        const inputs = {};
-        if (settings.anyaHandle) inputs.anya_handle = settings.anyaHandle;
-        if (settings.sharedSince) inputs.shared_since = settings.sharedSince;
-        await githubApiFetch(
-          `/repos/${GITHUB_REPO_SLUG}/actions/workflows/sync_vivino.yml/dispatches`,
-          { method: "POST", body: { ref: GITHUB_REPO_BRANCH, inputs } },
-          tok
-        );
-        showToast("Синхронизация с Vivino запущена на GitHub (обновление через ~25 сек)");
-        setTimeout(() => pullLatestCatalogFromCloud({ interactive: true }), 25000);
-      } catch (err) {
-        showToast(`Не удалось запустить Action (${err.message}). Добавьте право Actions: Read and write у токена.`);
-      }
+      updateCloudSyncUI();
+      showToast("Ключ отключён на этом устройстве");
     });
     document.getElementById("importVivinoCsvInput")?.addEventListener("change", async e => {
       const file = e.target.files && e.target.files[0];
@@ -8742,9 +9148,6 @@
       const files = e.target.files;
       await handleVivinoRatingsScreenshotsImport(files);
       e.target.value = "";
-    });
-    document.getElementById("runVivinoBatchPasteBtn")?.addEventListener("click", async () => {
-      await handleVivinoBatchPasteImport();
     });
     document.getElementById("importJsonFileInput")?.addEventListener("change", async e => {
       const file = e.target.files && e.target.files[0];

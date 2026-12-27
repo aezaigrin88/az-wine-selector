@@ -1,9 +1,9 @@
-const CACHE_NAME = "az-wine-diary-v20261227a";
+const CACHE_NAME = "az-wine-diary-v20261227b";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./terroir_atlas_geojson.js?v=20261227a",
+  "./terroir_atlas_geojson.js?v=20261227b",
   "./vendor/leaflet/leaflet.css",
   "./vendor/leaflet/leaflet.js",
   "./vendor/jsQR.min.js",

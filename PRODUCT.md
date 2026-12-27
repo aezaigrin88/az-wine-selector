@@ -52,7 +52,7 @@ Used on mobile (iPhone PWA) during or right after a tasting (to scan a bottle la
 
 ## Evidence on Hand
 
-- Canonical collection in [`wines_data.json`](file:///G:/My%20Drive/az-AI/Wine/wines_data.json) (`18` tasted bottles across Burgundy, Champagne, Bordeaux, Penedès, Sevastopol/Belbek, and Kuban/Semisam) and continuous ledger [`WORKLOG — AZ Wine Diary.md`](file:///G:/My%20Drive/az-AI/Wine/WORKLOG%20—%20AZ%20Wine%20Diary.md).
+- Canonical collection in [`wines_data.json`](file:///G:/My%20Drive/az-AI/Wine/wines_data.json) (`17` tasted bottles across Burgundy, Champagne, Bordeaux, Penedès, and Sevastopol/Belbek) and continuous ledger [`WORKLOG — AZ Wine Diary.md`](file:///G:/My%20Drive/az-AI/Wine/WORKLOG%20—%20AZ%20Wine%20Diary.md).
 
 ## Product Principles
 
