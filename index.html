@@ -2877,13 +2877,13 @@
       line-height: 1.42;
       color: var(--color-ink-secondary);
     }
-    .anya-cand-list {
+    .vivino-cand-list {
       display: flex;
       flex-direction: column;
       gap: 8px;
       margin-top: 4px;
     }
-    .anya-cand-row {
+    .vivino-cand-row {
       display: grid;
       grid-template-columns: 24px 36px 1fr auto;
       align-items: center;
@@ -2893,18 +2893,18 @@
       background: #FFFDF7;
       border: 1px solid rgba(138, 121, 93, 0.35);
     }
-    .anya-cand-row.unchecked {
+    .vivino-cand-row.unchecked {
       opacity: 0.52;
       background: rgba(245, 223, 184, 0.32);
     }
-    .anya-cand-thumb {
+    .vivino-cand-thumb {
       width: 34px;
       height: 52px;
       object-fit: contain;
       border-radius: 4px;
       background: #FDEDD0;
     }
-    .anya-quick-results {
+    .vivino-quick-results {
       display: none;
       flex-direction: column;
       gap: 4px;
@@ -2915,10 +2915,10 @@
       background: #FFFDF7;
       border: 1px solid var(--color-border-strong, #C8B48E);
     }
-    .anya-quick-results.visible {
+    .vivino-quick-results.visible {
       display: flex;
     }
-    .anya-quick-item {
+    .vivino-quick-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -2932,9 +2932,17 @@
       font-family: inherit;
       color: var(--color-ink);
     }
-    .anya-quick-item:hover, .anya-quick-item:active {
+    .vivino-quick-item:hover, .vivino-quick-item:active {
       background: #F5DFB8;
       border-color: rgba(168, 32, 36, 0.28);
+    }
+    .add-mode-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 10px 14px;
+      background: #F5DFB8;
+      border-bottom: 1px solid rgba(138, 121, 93, 0.32);
+      flex-wrap: wrap;
     }
     .cloud-advanced-details summary {
       font-size: 0.80rem;
@@ -2973,9 +2981,6 @@
           </svg>
           Добавить вино
         </button>
-        <button type="button" class="btn" id="openAnyaImportBtn" title="Выбрать общие вина из Vivino Ани по скриншотам или названию">
-          Вина Ани
-        </button>
         <button type="button" class="btn" id="cloudSyncBtn" title="Синхронизация дневника между телефоном и компьютером">
           <span class="cloud-sync-dot" id="cloudSyncStatusDot" aria-hidden="true"></span>
           <span id="cloudSyncBtnLabel">Облако</span>
@@ -2989,13 +2994,67 @@
 
   <main class="atlas-main">
 
-    <!-- Expandable Inline Drawer: Add New Bottle -->
-    <section class="add-drawer" id="addBottleDrawer" aria-label="Добавление бутылки">
+    <!-- Expandable Inline Drawer: Unified Add Wine (Single Bottle OR Batch Vivino Import for Any Participant) -->
+    <section class="add-drawer" id="addBottleDrawer" aria-label="Добавление вина">
       <div class="qcard-header qcard-header-crimson">
-        <span id="addDrawerTitle">Добавить бутылку</span>
+        <span id="addDrawerTitle">Добавить вино</span>
         <button type="button" class="btn" id="closeAddDrawerBtn" style="padding:4px 10px;font-size:0.80rem;">Закрыть</button>
       </div>
 
+      <div class="add-mode-tabs" id="addModeTabsBar" role="tablist" aria-label="Способ добавления">
+        <button type="button" class="pill-btn active-crimson" id="addModeSingleBtn" data-add-mode="single">
+          Одна бутылка
+        </button>
+        <button type="button" class="pill-btn" id="addModeVivinoBatchBtn" data-add-mode="batch">
+          Импорт списка из Vivino
+        </button>
+      </div>
+
+      <div id="vivinoBatchPanel" style="display:none;flex-direction:column;gap:10px;padding:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:0.82rem;font-weight:700;color:var(--color-ink);">Чей профиль Vivino:</span>
+          <div class="basemap-switcher" role="group" aria-label="Участник дневника">
+            <button type="button" class="basemap-btn active" data-vivino-person="az">Артём</button>
+            <button type="button" class="basemap-btn" data-vivino-person="anya">Аня</button>
+          </div>
+        </div>
+
+        <div class="cloud-sync-hint" style="font-size:0.80rem;color:var(--color-ink-secondary);">
+          Загрузите скриншоты списка <b>Ratings</b> из приложения Vivino (или файл CSV) либо найдите вина поиском — затем отметьте галочками бутылки для добавления в дневник.
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <label for="importVivinoScreenshotsInput" class="btn btn-primary" style="cursor:pointer;flex:1;justify-content:center;min-width:190px;">
+            Скриншоты оценок Vivino
+          </label>
+          <input id="importVivinoScreenshotsInput" type="file" accept="image/*" multiple style="display:none;" />
+          <label for="importVivinoCsvInput" class="btn" style="cursor:pointer;justify-content:center;">
+            CSV-файл Vivino
+          </label>
+          <input id="importVivinoCsvInput" type="file" accept=".csv,text/csv" style="display:none;" />
+        </div>
+
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input id="vivinoBatchSearchInput" type="search" class="form-input" style="flex:1;" placeholder="Поиск вина в Vivino или ссылка..." autocomplete="off" />
+          <button type="button" class="btn" id="vivinoBatchSearchBtn" style="padding:7px 11px;white-space:nowrap;">Найти</button>
+        </div>
+        <div id="vivinoBatchQuickResults" class="vivino-quick-results"></div>
+
+        <div id="vivinoImportStatusLog" style="font-size:0.79rem;font-weight:600;color:var(--color-prussian-deep);min-height:16px;"></div>
+
+        <div id="vivinoCandidatesSection" style="display:none;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span style="font-size:0.80rem;font-weight:700;color:var(--color-ink);" id="vivinoCandidatesHeaderLabel">Отметьте вина для дневника:</span>
+            <button type="button" class="pill-btn" id="clearVivinoCandidatesBtn" style="font-size:0.74rem;padding:2px 8px;">Очистить</button>
+          </div>
+          <div id="vivinoCandidatesList" class="vivino-cand-list"></div>
+          <button type="button" class="btn btn-primary" id="commitVivinoCandidatesBtn" style="justify-content:center;padding:10px 14px;font-size:0.88rem;width:100%;margin-top:2px;">
+            Добавить выбранные в дневник
+          </button>
+        </div>
+      </div>
+
+      <div id="singleBottlePanel">
       <!-- Smart Recognition Strip: Photo Label, Barcode/QR, Vivino Search -->
       <div class="smart-add-strip">
         <div class="smart-add-actions">
@@ -3011,10 +3070,6 @@
 
           <button type="button" class="btn" id="startBarcodeScanBtn" title="Сканировать QR или штрих-код камерой">
             Камера
-          </button>
-
-          <button type="button" class="btn" id="openAnyaImportFromDrawerBtn" title="Перенести общие вина из Vivino Ани">
-            Из Vivino Ани
           </button>
 
           <button type="button" class="btn" id="configAiKeyBtn" style="display:none;" title="Ключ Gemini API">
@@ -3270,6 +3325,7 @@
           </div>
         </div>
       </form>
+      </div>
     </section>
 
     <!-- Primary First-Viewport Workspace: Interactive Cartographic Plate + Wine Passport -->
@@ -3707,45 +3763,6 @@
     </div>
   </div>
 
-  <!-- Dedicated 1-Screen Anya Vivino Shared Wines Picker Modal -->
-  <div class="lightbox-backdrop" id="anyaVivinoModal" role="dialog" aria-modal="true" aria-labelledby="anyaVivinoModalTitle">
-    <div class="lightbox-panel" style="max-width:560px;width:94vw;">
-      <div class="qcard-header qcard-header-crimson">
-        <span id="anyaVivinoModalTitle">Общие вина из Vivino Ани</span>
-        <button type="button" class="btn" id="closeAnyaVivinoModalBtn" style="padding:4px 10px;font-size:0.80rem;">Закрыть</button>
-      </div>
-      <div class="lightbox-body" style="align-items:stretch;text-align:left;gap:10px;max-height:82vh;overflow-y:auto;padding:15px;">
-        <div class="cloud-sync-hint" style="font-size:0.82rem;color:var(--color-ink);">
-          Выберите скриншоты раздела <b>Ratings</b> из Vivino Ани с телефона или найдите вино по названию, а затем оставьте галочки у тех вин, которые вы пили вместе.
-        </div>
-
-        <label for="importVivinoScreenshotsInput" class="btn btn-primary" style="cursor:pointer;justify-content:center;padding:10px 14px;font-size:0.88rem;width:100%;">
-          Выбрать скриншоты оценок из Vivino
-        </label>
-        <input id="importVivinoScreenshotsInput" type="file" accept="image/*" multiple style="display:none;" />
-
-        <div style="display:flex;gap:6px;align-items:center;">
-          <input id="anyaQuickWineSearchInput" type="search" class="form-input" style="flex:1;" placeholder="Или введите название вина / ссылку Vivino..." autocomplete="off" />
-          <button type="button" class="btn" id="anyaQuickSearchBtn" style="padding:7px 11px;white-space:nowrap;">Найти</button>
-        </div>
-        <div id="anyaQuickSearchResults" class="anya-quick-results"></div>
-
-        <div id="vivinoImportStatusLog" style="font-size:0.79rem;font-weight:600;color:var(--color-prussian-deep);min-height:18px;"></div>
-
-        <div id="anyaCandidatesSection" style="display:none;flex-direction:column;gap:8px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <span style="font-size:0.80rem;font-weight:700;color:var(--color-ink);" id="anyaCandidatesHeaderLabel">Отметьте вина, которые пили вместе:</span>
-            <button type="button" class="pill-btn" id="clearAnyaCandidatesBtn" style="font-size:0.74rem;padding:2px 8px;">Очистить</button>
-          </div>
-          <div id="anyaCandidatesList" class="anya-cand-list"></div>
-          <button type="button" class="btn btn-primary" id="commitAnyaCandidatesBtn" style="justify-content:center;padding:10px 14px;font-size:0.88rem;width:100%;margin-top:2px;">
-            Добавить выбранные в дневник
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- Minimalist Cloud Sync Modal -->
   <div class="lightbox-backdrop" id="cloudSyncModal" role="dialog" aria-modal="true" aria-labelledby="cloudSyncModalTitle">
     <div class="lightbox-panel" style="max-width:500px;width:94vw;">
@@ -3775,16 +3792,8 @@
         </div>
 
         <details class="cloud-advanced-details">
-          <summary>Дополнительно (CSV из Vivino, резервная копия, ключ)</summary>
+          <summary>Дополнительно (резервная копия файла и настройки ключа)</summary>
           <div class="cloud-sync-sec" style="margin-top:8px;gap:10px;display:flex;flex-direction:column;">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <select id="vivinoImportPersonSelect" class="form-input" style="padding:5px 8px;width:auto;">
-                <option value="anya" selected>CSV Ани (Anna Zaigrina)</option>
-                <option value="az">CSV Артёма (@artem.zaigrin)</option>
-              </select>
-              <label for="importVivinoCsvInput" class="btn" style="cursor:pointer;">Загрузить CSV из Vivino</label>
-              <input id="importVivinoCsvInput" type="file" accept=".csv,text/csv" style="display:none;" />
-            </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button type="button" class="btn" id="exportJsonBtn">Скачать копию базы</button>
               <label for="importJsonFileInput" class="btn" style="cursor:pointer;">Восстановить из файла</label>
@@ -7269,7 +7278,7 @@
       window.accumulatedSmartOcrText = "";
       window.lastEnrichedWebMeta = null;
       const titleEl = document.getElementById("addDrawerTitle");
-      if (titleEl) titleEl.textContent = "Добавить бутылку";
+      if (titleEl) titleEl.textContent = "Добавить вино";
       const submitBtn = document.getElementById("saveBottleSubmitBtn");
       if (submitBtn) submitBtn.textContent = "Сохранить";
       const inStyleEl = document.getElementById("inStyle");
@@ -7291,6 +7300,7 @@
       if (inVintEl) {
         delete inVintEl.dataset.hasExplicitYear;
       }
+      if (typeof setAddDrawerMode === "function") setAddDrawerMode("single");
     }
 
     document.getElementById("inStyle")?.addEventListener("change", e => {
@@ -7305,6 +7315,7 @@
       }
       enrichWineMetadata(w);
       window.editingWineId = w.id;
+      if (typeof setAddDrawerMode === "function") setAddDrawerMode("single");
       const titleEl = document.getElementById("addDrawerTitle");
       if (titleEl) titleEl.textContent = `Редактировать бутылку: ${w.producer}`;
       const submitBtn = document.getElementById("saveBottleSubmitBtn");
@@ -8314,19 +8325,7 @@
     }
 
     function getVivinoImportSettingsFromModal() {
-      const person = (document.getElementById("vivinoImportPersonSelect")?.value || "anya") === "az" ? "az" : "anya";
-      const sharedSince = (document.getElementById("vivinoSharedSinceInput")?.value || "").trim();
-      const sharedOnly = Boolean(document.getElementById("vivinoSharedOnlyCheck")?.checked);
-      const anyaHandleRaw = (document.getElementById("vivinoAnyaHandleInput")?.value || "").trim();
-      const mHandle = anyaHandleRaw.match(/\/users\/([a-zA-Z0-9._-]+)/i);
-      const anyaHandle = mHandle ? mHandle[1] : anyaHandleRaw.replace(/^@/, "");
-      if (!atlasData.account || typeof atlasData.account !== "object") atlasData.account = {};
-      if (!atlasData.account.partner_account || typeof atlasData.account.partner_account !== "object") {
-        atlasData.account.partner_account = { name: "Anna Zaigrina", handle: "", user_id: null, country_code: "LV", shared_since: "" };
-      }
-      if (anyaHandle) atlasData.account.partner_account.handle = anyaHandle;
-      atlasData.account.partner_account.shared_since = sharedSince;
-      return { person, sharedSince, sharedOnly, anyaHandle };
+      return { person: activeVivinoBatchPerson };
     }
 
     function mergeImportedPersonNote(existingNote, incomingNote, person) {
@@ -8629,9 +8628,37 @@
     }
 
     // =========================================================================
-    // SIMPLE 1-SCREEN ANYA VIVINO SHARED WINES PICKER (Screenshots + Live Search + Checklist)
+    // UNIFIED ADD WINE DRAWER: SYMMETRIC VIVINO BATCH IMPORTER (ARTEM & ANYA)
     // =========================================================================
-    let anyaCandidateItems = [];
+    const VIVINO_PARTICIPANTS = {
+      az: { key: "az", name: "Артём", genitive: "Артёма", scoreField: "rating_az" },
+      anya: { key: "anya", name: "Аня", genitive: "Ани", scoreField: "rating_anya" }
+    };
+    let activeAddDrawerMode = "single";
+    let activeVivinoBatchPerson = "az";
+    let vivinoCandidateItems = [];
+
+    function setAddDrawerMode(mode) {
+      activeAddDrawerMode = mode === "batch" ? "batch" : "single";
+      const singlePanel = document.getElementById("singleBottlePanel");
+      const batchPanel = document.getElementById("vivinoBatchPanel");
+      const singleBtn = document.getElementById("addModeSingleBtn");
+      const batchBtn = document.getElementById("addModeVivinoBatchBtn");
+      const tabsBar = document.getElementById("addModeTabsBar");
+      if (tabsBar) tabsBar.style.display = window.editingWineId !== null ? "none" : "flex";
+      if (singlePanel) singlePanel.style.display = activeAddDrawerMode === "single" ? "block" : "none";
+      if (batchPanel) batchPanel.style.display = activeAddDrawerMode === "batch" ? "flex" : "none";
+      singleBtn?.classList.toggle("active-crimson", activeAddDrawerMode === "single");
+      batchBtn?.classList.toggle("active-crimson", activeAddDrawerMode === "batch");
+    }
+
+    function setActiveVivinoBatchPerson(personKey) {
+      activeVivinoBatchPerson = personKey === "anya" ? "anya" : "az";
+      document.querySelectorAll("[data-vivino-person]").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-vivino-person") === activeVivinoBatchPerson);
+      });
+      renderVivinoCandidatesUI();
+    }
 
     function extractVivinoCardsFromOcrText(rawTxt) {
       // Parses both Vivino iOS Ratings layouts:
@@ -8722,7 +8749,7 @@
       return cards;
     }
 
-    async function buildAnyaCandidateFromRawItem(item) {
+    async function buildVivinoCandidateFromRawItem(item) {
       let producer = String(item.producer || "").trim();
       let name = String(item.name || "").trim();
       let vintage = String(item.vintage || "").trim();
@@ -8775,9 +8802,11 @@
         (wineId && ex.wine_id && Number(ex.wine_id) === Number(wineId) && String(ex.vintage || "N.V.") === vintage)
       );
 
+      const partInfo = VIVINO_PARTICIPANTS[activeVivinoBatchPerson] || VIVINO_PARTICIPANTS.az;
+      const existingSelfScore = existingMatch ? existingMatch[partInfo.scoreField] : null;
       const rawRating = item.rating !== undefined && item.rating !== null && String(item.rating).trim() !== ""
         ? parseFloat(String(item.rating).replace(",", "."))
-        : (existingMatch && existingMatch.rating_anya ? Number(existingMatch.rating_anya) : NaN);
+        : (existingSelfScore ? Number(existingSelfScore) : NaN);
       const rating = (Number.isFinite(rawRating) && rawRating >= 1 && rawRating <= 5) ? +rawRating.toFixed(1) : null;
 
       return {
@@ -8785,10 +8814,13 @@
         checked: true,
         alreadyInDiary: Boolean(existingMatch),
         existingAzScore: existingMatch ? existingMatch.rating_az : null,
+        existingAnyaScore: existingMatch ? existingMatch.rating_anya : null,
         producer: producer || name,
         name: name || producer,
         vintage,
         rating,
+        note: String(item.note || "").trim(),
+        tasted_date: String(item.tasted_date || "").trim(),
         wine_id: wineId,
         vintage_id: vintageId,
         region: regionStr || (existingMatch ? existingMatch.commune : ""),
@@ -8799,10 +8831,10 @@
       };
     }
 
-    function mergeIntoAnyaCandidates(newCands) {
+    function mergeIntoVivinoCandidates(newCands) {
       for (const c of (newCands || [])) {
         if (!c) continue;
-        const dup = anyaCandidateItems.find(ex =>
+        const dup = vivinoCandidateItems.find(ex =>
           ex.key === c.key ||
           (ex.wine_id && c.wine_id && Number(ex.wine_id) === Number(c.wine_id) && ex.vintage === c.vintage)
         );
@@ -8810,40 +8842,45 @@
           if (c.rating !== null && dup.rating === null) dup.rating = c.rating;
           dup.checked = true;
         } else {
-          anyaCandidateItems.push(c);
+          vivinoCandidateItems.push(c);
         }
       }
-      renderAnyaCandidatesUI();
+      renderVivinoCandidatesUI();
     }
 
-    function renderAnyaCandidatesUI() {
-      const sec = document.getElementById("anyaCandidatesSection");
-      const listEl = document.getElementById("anyaCandidatesList");
-      const commitBtn = document.getElementById("commitAnyaCandidatesBtn");
+    function renderVivinoCandidatesUI() {
+      const sec = document.getElementById("vivinoCandidatesSection");
+      const listEl = document.getElementById("vivinoCandidatesList");
+      const commitBtn = document.getElementById("commitVivinoCandidatesBtn");
       if (!sec || !listEl || !commitBtn) return;
 
-      if (anyaCandidateItems.length === 0) {
+      if (vivinoCandidateItems.length === 0) {
         sec.style.display = "none";
         listEl.innerHTML = "";
         return;
       }
       sec.style.display = "flex";
-      const selectedCount = anyaCandidateItems.filter(c => c.checked).length;
+      const partInfo = VIVINO_PARTICIPANTS[activeVivinoBatchPerson] || VIVINO_PARTICIPANTS.az;
+      const selectedCount = vivinoCandidateItems.filter(c => c.checked).length;
       commitBtn.disabled = selectedCount === 0;
       commitBtn.textContent = selectedCount > 0
         ? `Добавить выбранные в дневник (${selectedCount})`
         : "Выберите хотя бы одно вино";
 
-      listEl.innerHTML = anyaCandidateItems.map((c, idx) => {
+      listEl.innerHTML = vivinoCandidateItems.map((c, idx) => {
+        const existingScores = [
+          c.existingAzScore ? `Артём ${Number(c.existingAzScore).toFixed(1)}` : "",
+          c.existingAnyaScore ? `Аня ${Number(c.existingAnyaScore).toFixed(1)}` : ""
+        ].filter(Boolean).join(" · ");
         const badgeHtml = c.alreadyInDiary
-          ? `<span style="font-size:0.70rem;font-weight:700;color:var(--color-verdigris);background:rgba(79,104,44,0.12);padding:1px 6px;border-radius:4px;">Уже в дневнике${c.existingAzScore ? ` · Артём ${Number(c.existingAzScore).toFixed(1)}` : ""}</span>`
+          ? `<span style="font-size:0.70rem;font-weight:700;color:var(--color-verdigris);background:rgba(79,104,44,0.12);padding:1px 6px;border-radius:4px;">Уже в дневнике${existingScores ? ` · ${existingScores}` : ""}</span>`
           : `<span style="font-size:0.70rem;font-weight:600;color:var(--color-prussian-deep);background:rgba(41,63,77,0.10);padding:1px 6px;border-radius:4px;">Новое</span>`;
         const thumbSrc = formatPhotoSrc(c.image_url);
         const scoreVal = c.rating !== null && c.rating !== undefined ? c.rating : "";
         return `
-          <div class="anya-cand-row ${c.checked ? "" : "unchecked"}" data-cand-idx="${idx}">
-            <input type="checkbox" data-cand-check="${idx}" ${c.checked ? "checked" : ""} style="width:19px;height:19px;accent-color:var(--color-crimson);cursor:pointer;" aria-label="Пили вместе" />
-            <img src="${escapeAttr(thumbSrc)}" alt="" class="anya-cand-thumb" loading="lazy" />
+          <div class="vivino-cand-row ${c.checked ? "" : "unchecked"}" data-cand-idx="${idx}">
+            <input type="checkbox" data-cand-check="${idx}" ${c.checked ? "checked" : ""} style="width:19px;height:19px;accent-color:var(--color-crimson);cursor:pointer;" aria-label="Выбрать вино" />
+            <img src="${escapeAttr(thumbSrc)}" alt="" class="vivino-cand-thumb" loading="lazy" />
             <div style="min-width:0;display:flex;flex-direction:column;gap:2px;">
               <div style="font-size:0.82rem;font-weight:700;color:var(--color-ink);line-height:1.25;">${escapeHtml(c.producer)}</div>
               <div style="font-size:0.78rem;color:var(--color-ink-secondary);line-height:1.25;">${escapeHtml(c.name)}</div>
@@ -8853,7 +8890,7 @@
               </div>
             </div>
             <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
-              <label style="font-size:0.70rem;font-weight:700;color:var(--color-ink-secondary);">Оценка Ани</label>
+              <label style="font-size:0.70rem;font-weight:700;color:var(--color-ink-secondary);">Оценка ${escapeHtml(partInfo.genitive)}</label>
               <input type="number" class="form-input num" data-cand-rating="${idx}" step="0.1" min="1" max="5" placeholder="4.5" value="${escapeAttr(scoreVal)}" style="width:62px;padding:4px 6px;text-align:center;font-weight:700;" />
             </div>
           </div>
@@ -8863,44 +8900,45 @@
       listEl.querySelectorAll("[data-cand-check]").forEach(el => {
         el.addEventListener("change", e => {
           const i = Number(e.target.getAttribute("data-cand-check"));
-          if (anyaCandidateItems[i]) {
-            anyaCandidateItems[i].checked = Boolean(e.target.checked);
-            renderAnyaCandidatesUI();
+          if (vivinoCandidateItems[i]) {
+            vivinoCandidateItems[i].checked = Boolean(e.target.checked);
+            renderVivinoCandidatesUI();
           }
         });
       });
       listEl.querySelectorAll("[data-cand-year]").forEach(el => {
         el.addEventListener("change", e => {
           const i = Number(e.target.getAttribute("data-cand-year"));
-          if (anyaCandidateItems[i]) anyaCandidateItems[i].vintage = e.target.value.trim() || "N.V.";
+          if (vivinoCandidateItems[i]) vivinoCandidateItems[i].vintage = e.target.value.trim() || "N.V.";
         });
       });
       listEl.querySelectorAll("[data-cand-rating]").forEach(el => {
         el.addEventListener("input", e => {
           const i = Number(e.target.getAttribute("data-cand-rating"));
-          if (!anyaCandidateItems[i]) return;
+          if (!vivinoCandidateItems[i]) return;
           const v = parseFloat(String(e.target.value || "").replace(",", "."));
-          anyaCandidateItems[i].rating = (Number.isFinite(v) && v >= 1 && v <= 5) ? +v.toFixed(2) : null;
+          vivinoCandidateItems[i].rating = (Number.isFinite(v) && v >= 1 && v <= 5) ? +v.toFixed(2) : null;
         });
       });
     }
 
-    async function commitSelectedAnyaCandidates() {
-      const chosen = anyaCandidateItems.filter(c => c.checked);
+    async function commitSelectedVivinoCandidates() {
+      const chosen = vivinoCandidateItems.filter(c => c.checked);
       if (chosen.length === 0) {
         showToast("Отметьте хотя бы одно вино");
         return;
       }
       const logEl = document.getElementById("vivinoImportStatusLog");
+      const partInfo = VIVINO_PARTICIPANTS[activeVivinoBatchPerson] || VIVINO_PARTICIPANTS.az;
       try {
-        const { addedCount, mergedCount } = await upsertVivinoItemsForPerson(chosen, { person: "anya" });
+        const { addedCount, mergedCount } = await upsertVivinoItemsForPerson(chosen, { person: partInfo.key });
         saveAtlasState({ immediateCloud: true });
         refreshAllViewsAfterCloudMerge();
-        anyaCandidateItems = [];
-        renderAnyaCandidatesUI();
-        const msg = `Сохранено: новых вин ${addedCount}, обновлено общих ${mergedCount}`;
+        vivinoCandidateItems = [];
+        renderVivinoCandidatesUI();
+        const msg = `Профиль ${partInfo.genitive}: новых вин ${addedCount}, обновлено ${mergedCount}`;
         if (logEl) logEl.textContent = msg;
-        document.getElementById("anyaVivinoModal")?.classList.remove("open");
+        document.getElementById("addBottleDrawer")?.classList.remove("open");
         showToast(msg);
       } catch (err) {
         if (logEl) logEl.textContent = `Ошибка сохранения: ${err.message}`;
@@ -8956,38 +8994,37 @@
           c.rating !== null ? `${c.queryText} — ${c.rating}` : c.queryText
         );
         for (const item of parsedLine) {
-          const cand = await buildAnyaCandidateFromRawItem(item);
+          const cand = await buildVivinoCandidateFromRawItem(item);
           if (cand) built.push(cand);
         }
       }
-      mergeIntoAnyaCandidates(built);
+      mergeIntoVivinoCandidates(built);
       if (logEl) {
         logEl.textContent = built.length > 0
-          ? `Готово: проверьте список ниже и снимите галочки с вин, которые пили не вместе`
+          ? "Проверьте список ниже и оставьте галочки у нужных вин"
           : "Не удалось сопоставить карточки в Vivino — введите название в поиск выше";
       }
     }
 
-    async function runAnyaQuickSearchOrPaste(rawInput) {
+    async function runVivinoBatchQuickSearchOrPaste(rawInput) {
       const q = String(rawInput || "").trim();
-      const box = document.getElementById("anyaQuickSearchResults");
+      const box = document.getElementById("vivinoBatchQuickResults");
       const logEl = document.getElementById("vivinoImportStatusLog");
       if (!q || q.length < 3) {
         if (box) { box.innerHTML = ""; box.classList.remove("visible"); }
         return;
       }
-      // If user pasted a Vivino URL or a line with an explicit score (e.g. "Barbaresco 2021 4.6"), add directly to checklist
       if (/vivino\.com\//i.test(q) || /\n/.test(q) || /\s+[—\-:]\s*[1-5](?:[.,]\d)?$/.test(q)) {
         if (box) { box.innerHTML = ""; box.classList.remove("visible"); }
         if (logEl) logEl.textContent = "Ищем в каталоге Vivino...";
         const items = parseBatchVivinoLinesToItems(q);
         const built = [];
         for (const it of items) {
-          const cand = await buildAnyaCandidateFromRawItem(it);
+          const cand = await buildVivinoCandidateFromRawItem(it);
           if (cand) built.push(cand);
         }
-        mergeIntoAnyaCandidates(built);
-        const inp = document.getElementById("anyaQuickWineSearchInput");
+        mergeIntoVivinoCandidates(built);
+        const inp = document.getElementById("vivinoBatchSearchInput");
         if (inp && built.length > 0) inp.value = "";
         if (logEl) logEl.textContent = built.length > 0 ? "Добавлено в список выбора ниже" : "Вино не найдено в Vivino";
         return;
@@ -8998,7 +9035,7 @@
       const cleanQ = q.replace(/\b(19[5-9]\d|20[0-2]\d)\b/g, " ").replace(/\s{2,}/g, " ").trim();
       const hits = await queryVivinoAlgoliaCatalog(cleanQ || q, 6, null, yearHint);
       if (!box) return;
-      const curInputVal = String(document.getElementById("anyaQuickWineSearchInput")?.value || "").trim();
+      const curInputVal = String(document.getElementById("vivinoBatchSearchInput")?.value || "").trim();
       if (curInputVal !== q) return;
       if (!hits || hits.length === 0) {
         box.innerHTML = `<div style="font-size:0.78rem;color:var(--color-ink-secondary);padding:6px;">Ничего не найдено в Vivino</div>`;
@@ -9006,7 +9043,7 @@
         return;
       }
       box.innerHTML = hits.map((h, i) => `
-        <button type="button" class="anya-quick-item" data-anya-hit-idx="${i}">
+        <button type="button" class="vivino-quick-item" data-vivino-hit-idx="${i}">
           <div style="min-width:0;">
             <div style="font-size:0.81rem;font-weight:700;">${escapeHtml(h.wineryName || "")} · ${escapeHtml(h.wineName || "")}</div>
             <div style="font-size:0.74rem;color:var(--color-ink-secondary);">${escapeHtml(h.countryRu || "")}${h.regionName ? ` · ${escapeHtml(h.regionName)}` : ""}${yearHint ? ` · ${yearHint}` : ""}</div>
@@ -9015,11 +9052,11 @@
         </button>
       `).join("");
       box.classList.add("visible");
-      box.querySelectorAll("[data-anya-hit-idx]").forEach(btn => {
+      box.querySelectorAll("[data-vivino-hit-idx]").forEach(btn => {
         btn.addEventListener("click", async () => {
-          const hit = hits[Number(btn.getAttribute("data-anya-hit-idx"))];
+          const hit = hits[Number(btn.getAttribute("data-vivino-hit-idx"))];
           if (!hit) return;
-          const cand = await buildAnyaCandidateFromRawItem({
+          const cand = await buildVivinoCandidateFromRawItem({
             producer: hit.wineryName,
             name: hit.wineName,
             vintage: yearHint || hit.year || "N.V.",
@@ -9027,47 +9064,39 @@
             vintage_id: hit.vintageId,
             algHit: hit
           });
-          if (cand) mergeIntoAnyaCandidates([cand]);
+          if (cand) mergeIntoVivinoCandidates([cand]);
           box.innerHTML = "";
           box.classList.remove("visible");
-          const inp = document.getElementById("anyaQuickWineSearchInput");
+          const inp = document.getElementById("vivinoBatchSearchInput");
           if (inp) inp.value = "";
         });
       });
     }
 
-    // Wire up Anya Vivino Picker Modal & Minimalist Cloud Sync Modal
-    const anyaVivinoModalEl = document.getElementById("anyaVivinoModal");
-    const openAnyaModal = () => {
-      document.getElementById("addBottleDrawer")?.classList.remove("open");
-      anyaVivinoModalEl?.classList.add("open");
-    };
-    document.getElementById("openAnyaImportBtn")?.addEventListener("click", openAnyaModal);
-    document.getElementById("openAnyaImportFromDrawerBtn")?.addEventListener("click", openAnyaModal);
-    document.getElementById("closeAnyaVivinoModalBtn")?.addEventListener("click", () => {
-      anyaVivinoModalEl?.classList.remove("open");
+    // Wire up Add Wine Mode Tabs, Symmetric Vivino Batch Controls, and Minimalist Cloud Sync Modal
+    document.getElementById("addModeSingleBtn")?.addEventListener("click", () => setAddDrawerMode("single"));
+    document.getElementById("addModeVivinoBatchBtn")?.addEventListener("click", () => setAddDrawerMode("batch"));
+    document.querySelectorAll("[data-vivino-person]").forEach(btn => {
+      btn.addEventListener("click", () => setActiveVivinoBatchPerson(btn.getAttribute("data-vivino-person")));
     });
-    anyaVivinoModalEl?.addEventListener("click", e => {
-      if (e.target === anyaVivinoModalEl) anyaVivinoModalEl.classList.remove("open");
-    });
-    document.getElementById("clearAnyaCandidatesBtn")?.addEventListener("click", () => {
-      anyaCandidateItems = [];
-      renderAnyaCandidatesUI();
+    document.getElementById("clearVivinoCandidatesBtn")?.addEventListener("click", () => {
+      vivinoCandidateItems = [];
+      renderVivinoCandidatesUI();
       const logEl = document.getElementById("vivinoImportStatusLog");
       if (logEl) logEl.textContent = "";
     });
-    document.getElementById("commitAnyaCandidatesBtn")?.addEventListener("click", () => {
-      commitSelectedAnyaCandidates();
+    document.getElementById("commitVivinoCandidatesBtn")?.addEventListener("click", () => {
+      commitSelectedVivinoCandidates();
     });
-    let anyaSearchTimer = null;
-    document.getElementById("anyaQuickWineSearchInput")?.addEventListener("input", e => {
-      clearTimeout(anyaSearchTimer);
+    let vivinoBatchSearchTimer = null;
+    document.getElementById("vivinoBatchSearchInput")?.addEventListener("input", e => {
+      clearTimeout(vivinoBatchSearchTimer);
       const val = e.target.value;
-      anyaSearchTimer = setTimeout(() => runAnyaQuickSearchOrPaste(val), 280);
+      vivinoBatchSearchTimer = setTimeout(() => runVivinoBatchQuickSearchOrPaste(val), 280);
     });
-    document.getElementById("anyaQuickSearchBtn")?.addEventListener("click", () => {
-      clearTimeout(anyaSearchTimer);
-      runAnyaQuickSearchOrPaste(document.getElementById("anyaQuickWineSearchInput")?.value || "");
+    document.getElementById("vivinoBatchSearchBtn")?.addEventListener("click", () => {
+      clearTimeout(vivinoBatchSearchTimer);
+      runVivinoBatchQuickSearchOrPaste(document.getElementById("vivinoBatchSearchInput")?.value || "");
     });
 
     const cloudSyncModalEl = document.getElementById("cloudSyncModal");

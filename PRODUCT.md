@@ -48,7 +48,7 @@ Used on mobile (iPhone PWA) during or right after a tasting (to scan a bottle la
   - Warm Larmat cream vellum `#FDEDD0` (`--color-paper`), light parchment `#FFF6E3`, warm strip `#F5DFB8`.
   - Charcoal-sepia ink `#221E1A`, secondary ink `#544739`, Larmat crimson `#A82024` (Red wines & primary actions), Prussian slate `#293F4D`, verdigris `#4F682C`, Larmat parcel fills (`#F1B9AA` Grand Cru, `#F7D25A` 1er Cru, `#A9B551` Village, `#CFC681` Hautes-Côtes).
   - Editorial typography: `'SB Sans Interface', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif` (`tabular-nums` for vintages, ABV, ratings, and coordinates).
-- **Offline-Ready PWA (`sw.js` + `manifest.webmanifest`)** and **Dual-Profile Vivino Importer** (screenshots OCR, batch links/list paste, CSV `full_wine_list.csv`, and GitHub Actions sync for both Artem and Anya).
+- **Offline-Ready PWA (`sw.js` + `manifest.webmanifest`)** and **Unified Add Wine Drawer** (`Одна бутылка` + symmetric `Импорт списка из Vivino` for either participant via screenshots OCR, CSV `full_wine_list.csv`, or search checklist).
 
 ## Evidence on Hand
 

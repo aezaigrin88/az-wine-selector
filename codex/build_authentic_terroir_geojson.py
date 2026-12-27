@@ -1022,6 +1022,8 @@ def verify_deliverable_invariants(root_dir="."):
         "DEFAULT_WINE_TASTE_PROFILES",
         "countOurWinesInCountry",
         "renderElevationProfile",
+        "openAnyaImportBtn",
+        "anyaVivinoModal",
     )
     for tok in forbidden_tokens:
         assert tok not in html, f"Forbidden token '{tok}' found in index.html"
